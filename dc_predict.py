@@ -237,8 +237,9 @@ class DixonColes:
 
 def get_performance_report(actual_results):
     pred_files = sorted(glob.glob("predictions_*.csv"))
-    stats = {"total": 0, "A_wl": 0, "B_wl": 0, "A_score": 0, "B_score": 0}
+    league_stats = {} 
     details = []
+    
     for f in pred_files:
         date_str = f.replace("predictions_", "").replace(".csv", "")
         if date_str < "2026-11-06": continue 
@@ -246,10 +247,13 @@ def get_performance_report(actual_results):
             pred_date = pd.to_datetime(date_str).normalize()
             df = pd.read_csv(f, encoding="utf-8-sig")
             if "message" in df.columns: continue
+            
             for _, row in df.iterrows():
+                lg_name = str(row.get("league", "未知")).strip()
                 h_cn, a_cn = str(row["home"]).strip(), str(row["away"]).strip()
                 h_en, a_en = translate_to_en(h_cn), translate_to_en(a_cn)
                 key = f"{h_en}||{a_en}"
+                
                 if key in actual_results:
                     matched_match = None
                     for match in actual_results[key]:
@@ -272,11 +276,12 @@ def get_performance_report(actual_results):
                         B_wl_ok = (act_res == pred_res_b)
                         B_score_ok = (pred_h_b == actual_h and pred_a_b == actual_a)
 
-                        stats["total"] += 1
-                        if A_wl_ok: stats["A_wl"] += 1
-                        if B_wl_ok: stats["B_wl"] += 1
-                        if A_score_ok: stats["A_score"] += 1
-                        if B_score_ok: stats["B_score"] += 1
+                        if lg_name not in league_stats:
+                            league_stats[lg_name] = {"total": 0, "A_wl": 0, "A_score": 0}
+                            
+                        league_stats[lg_name]["total"] += 1
+                        if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
+                        if A_score_ok: league_stats[lg_name]["A_score"] += 1
                         
                         details.append({
                             "date": date_str, "teams": f"{h_cn} vs {a_cn}",
@@ -286,30 +291,33 @@ def get_performance_report(actual_results):
         except Exception: pass
 
     md = f"📊 历史战绩对比\n\n"
-    if stats["total"] > 0:
-        t = stats["total"]
-        md += f"已结算 {t} 场\n"
-        if stats['A_wl'] == stats['B_wl']:
-            md += f"🎯 胜平负: {stats['A_wl']/t:.1%} | ⚽ 比分: {stats['A_score']/t:.1%}\n\n"
-        else:
-            md += f"🎯 胜平负: A {stats['A_wl']/t:.1%} | B {stats['B_wl']/t:.1%}\n"
-            md += f"⚽ 比分: A {stats['A_score']/t:.1%} | B {stats['B_score']/t:.1%}\n\n"
+    if details:
+        total = sum(s["total"] for s in league_stats.values())
+        total_wl = sum(s["A_wl"] for s in league_stats.values())
+        total_sc = sum(s["A_score"] for s in league_stats.values())
+        
+        md += f"总计结算 {total} 场 | 🎯 胜负: {total_wl/total:.1%} | ⚽ 比分: {total_sc/total:.1%}\n\n"
+        
+        md += "🏆 **各联赛战绩盘点**\n\n"
+        for lg, st in league_stats.items():
+            if st["total"] > 0:
+                md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} | ⚽ {st['A_score']/st['total']:.1%}\n\n"
             
-        md += "近期明细 (最近5场):\n"
+        md += "近期明细 (最近5场):\n\n"
         for d in details[-5:]:
             if d['pred_a'] == d['pred_b']:
                 w_icon = '✅' if d['a_wl'] else '❌'
                 s_icon = '✅' if d['a_sc'] else '❌'
-                md += f"🔸 {d['teams']} (实际 {d['act']}) [猜{d['pred_a']} 胜负{w_icon} 比分{s_icon}]\n"
+                md += f"🔸 {d['teams']} (实际 {d['act']}) [猜{d['pred_a']} 胜负{w_icon} 比分{s_icon}]\n\n"
             else:
                 w_a = '✅' if d['a_wl'] else '❌'
                 s_a = '✅' if d['a_sc'] else '❌'
                 w_b = '✅' if d['b_wl'] else '❌'
                 s_b = '✅' if d['b_sc'] else '❌'
-                md += f"🔸 {d['teams']} (实际 {d['act']})\n"
-                md += f"  A:{d['pred_a']} [{w_a}{s_a}] | B:{d['pred_b']} [{w_b}{s_b}]\n"
+                md += f"🔸 {d['teams']} (实际 {d['act']})\n\n"
+                md += f"  A:{d['pred_a']} [{w_a}{s_a}] | B:{d['pred_b']} [{w_b}{s_b}]\n\n"
     else:
-        md += "暂无已完赛记录。\n"
+        md += "暂无已完赛记录。\n\n"
     return md
 
 def push_to_wechat(md_text):
@@ -366,11 +374,11 @@ def main():
                 tot = imp_h + imp_d + imp_a
                 mkt_hw, mkt_dr, mkt_aw = imp_h/tot, imp_d/tot, imp_a/tot
                 
-                md += f"⚖️ 正常 【{name}】{h_cn} vs {a_cn}\n"
-                md += f"🛡️ **[纯赔率推算]** (本地无历史数据)\n"
-                md += f"📊 市场概率：主 {mkt_hw:.1%} | 平 {mkt_dr:.1%} | 客 {mkt_aw:.1%}\n"
-                if "line" in api_data["totals"]: md += f"🥅 大小球盘口：{api_data['totals']['line']}\n"
-                if "h" in api_data["spreads"]: md += f"⚖️ 让球盘口：主 {api_data['spreads']['h']} | 客 {api_data['spreads']['a']}\n"
+                md += f"⚖️ 正常 【{name}】{h_cn} vs {a_cn}\n\n"
+                md += f"🛡️ **[纯赔率推算]** (本地无历史数据)\n\n"
+                md += f"📊 市场概率：主 {mkt_hw:.1%} | 平 {mkt_dr:.1%} | 客 {mkt_aw:.1%}\n\n"
+                if "line" in api_data["totals"]: md += f"🥅 大小球盘口：{api_data['totals']['line']}\n\n"
+                if "h" in api_data["spreads"]: md += f"⚖️ 让球盘口：主 {api_data['spreads']['h']} | 客 {api_data['spreads']['a']}\n\n"
                 md += f"💡 说明：缺乏模型支撑，仅供赔率参考。\n\n"
             else:
                 md += f"⚠️ 【{name}】{h_cn} vs {a_cn}：无历史数据且无赔率，跳过。\n\n"
@@ -476,27 +484,56 @@ def main():
 
         top3_A = " ".join([f"`{s[0]}`" for s in scores_A[:3]])
         
-        md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}\n"
+        md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}\n\n"
         
         if has_odds and (val_tag_h or val_tag_a):
-            md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n"
+            md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
             
         if has_odds:
-            md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%} | 推荐比分: {top3_A}\n"
+            md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
         else:
-            md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%} | 推荐比分: {top3_A}\n"
+            md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
             
-        md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n"
+        md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n\n"
         
         if over_25 > 0.5:
             md += f"🥅 大小/双方进：**大 {over_25:.1%} (主推大)** | 双方进 {btts_yes:.1%}\n\n"
         else:
             md += f"🥅 大小/双方进：**小 {1-over_25:.1%} (主推小)** | 双方进 {btts_yes:.1%}\n\n"
+            
+        md += f"⚽ 历史比分：{top3_A}\n\n"
+
+        # 盘口反推比分逻辑
+        if has_odds and "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
+            mkt_total_line = api_data["totals"]["line"]
+            mkt_spread_home = api_data["spreads"]["h"]
+            
+            lh_mkt = (mkt_total_line - mkt_spread_home) / 2.0
+            la_mkt = (mkt_total_line + mkt_spread_home) / 2.0
+            
+            g_mkt = np.zeros((MAX_GOALS + 1, MAX_GOALS + 1))
+            for h in range(MAX_GOALS + 1):
+                for a in range(MAX_GOALS + 1):
+                    p = poisson.pmf(h, lh_mkt) * poisson.pmf(a, la_mkt)
+                    p *= rho_correction(h, a, lh_mkt, la_mkt, model.rho)
+                    g_mkt[h, a] = p
+            g_mkt = np.clip(g_mkt, 0, None)
+            g_mkt /= g_mkt.sum()
+            
+            scores_mkt = sorted([(f"{h}-{a}", float(g_mkt[h, a])) for h in range(g_mkt.shape[0]) for a in range(g_mkt.shape[1])], key=lambda x: x[1], reverse=True)
+            top3_mkt = " ".join([f"`{s[0]}`" for s in scores_mkt[:3]])
+            md += f"🅰️ 盘口比分：{top3_mkt}\n\n"
+            
+            # 判断共振或背离
+            if top3_A == top3_mkt:
+                md += f"💡 **结论：模型与庄家高度共振。**\n\n"
+            else:
+                md += f"💡 **结论：模型与庄家存在分歧。**\n\n"
 
     if results:
         pd.DataFrame(results).to_csv(f"predictions_{datetime.now().strftime('%Y-%m-%d')}.csv", index=False, encoding="utf-8-sig")
 
-    md += "-------------------\n"
+    md += "-------------------\n\n"
     md += get_performance_report(actual_results)
     with open("performance.md", "w", encoding="utf-8") as f: f.write(md)
     push_to_wechat(md)
