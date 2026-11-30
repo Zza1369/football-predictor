@@ -21,19 +21,13 @@ BASE_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
 ODDS_API_KEY = os.environ.get("ODDS_API_KEY")
 
 API_LEAGUES = {
-    "soccer_epl": "E0",
-    "soccer_spain_la_liga": "SP1",
-    "soccer_germany_bundesliga": "D1",
-    "soccer_italy_serie_a": "I1",
-    "soccer_france_ligue_one": "F1",
-    "soccer_uefa_champs_league": "CL",
+    "soccer_epl": "E0", "soccer_spain_la_liga": "SP1", "soccer_germany_bundesliga": "D1",
+    "soccer_italy_serie_a": "I1", "soccer_france_ligue_one": "F1", "soccer_uefa_champs_league": "CL",
     "soccer_uefa_europa_league": "EL"
 }
 
 LEAGUE_NAMES = {
-    "E0": "英超", "SP1": "西甲", "D1": "德甲",
-    "I1": "意甲", "F1": "法甲", "E1": "英冠",
-    "CL": "欧冠", "EL": "欧罗巴"
+    "E0": "英超", "SP1": "西甲", "D1": "德甲", "I1": "意甲", "F1": "法甲", "E1": "英冠", "CL": "欧冠", "EL": "欧罗巴"
 }
 
 MAX_GOALS = 8
@@ -111,40 +105,47 @@ def load_league(code):
     df = pd.concat(frames, ignore_index=True)
     return df.drop_duplicates(subset=["date", "home", "away"], keep="last").sort_values("date").reset_index(drop=True)
 
-def get_api_odds_for_fixture(h_en, a_en, league_code):
-    if not ODDS_API_KEY: return None
+# 👇 全新缓存函数：一次拉取整个联赛的赔率
+def fetch_league_odds_cache(league_code):
+    if not ODDS_API_KEY: return {}
     
     sport_key = next((k for k, v in API_LEAGUES.items() if v == league_code), None)
-    if not sport_key: return None
+    if not sport_key: return {}
     
+    print(f"正在拉取 {LEAGUE_NAMES.get(league_code, league_code)} 的赔率数据...")
     params = {"apiKey": ODDS_API_KEY, "regions": "eu", "markets": "h2h,spreads,totals", "oddsFormat": "decimal"}
+    cache = {}
     try:
-        r = requests.get(f"https://api.the-odds-api.com/v4/sports/{sport_key}/odds/", params=params, timeout=10)
-        if r.status_code != 200: return None
+        r = requests.get(f"https://api.the-odds-api.com/v4/sports/{sport_key}/odds/", params=params, timeout=15)
+        if r.status_code != 200: return {}
         
         matches = r.json()
         for m in matches:
-            if (h_en.lower() in m["home_team"].lower() or m["home_team"].lower() in h_en.lower()) and \
-               (a_en.lower() in m["away_team"].lower() or m["away_team"].lower() in a_en.lower()):
-                
-                res = {"h2h": {}, "spreads": {}, "totals": {}}
-                for bookmaker in m.get("bookmakers", []):
-                    if bookmaker["key"] in ["pinnacle", "bet365"]:
-                        for market in bookmaker.get("markets", []):
-                            if market["key"] == "h2h":
-                                for out in market["outcomes"]:
-                                    if out["name"] == m["home_team"]: res["h2h"]["h"] = out["price"]
-                                    elif out["name"] == m["away_team"]: res["h2h"]["a"] = out["price"]
-                                    elif out["name"] == "Draw": res["h2h"]["d"] = out["price"]
-                            elif market["key"] == "spreads":
-                                for out in market["outcomes"]:
-                                    if out["name"] == m["home_team"]: res["spreads"]["h"] = out["point"]
-                                    elif out["name"] == m["away_team"]: res["spreads"]["a"] = out["point"]
-                            elif market["key"] == "totals":
-                                res["totals"]["line"] = market["outcomes"][0].get("point")
-                        if res["h2h"]: return res
-    except: pass
-    return None
+            h_full = m["home_team"]
+            a_full = m["away_team"]
+            
+            res = {"h2h": {}, "spreads": {}, "totals": {}}
+            for bookmaker in m.get("bookmakers", []):
+                if bookmaker["key"] in ["pinnacle", "bet365"]:
+                    for market in bookmaker.get("markets", []):
+                        if market["key"] == "h2h":
+                            for out in market["outcomes"]:
+                                if out["name"] == h_full: res["h2h"]["h"] = out["price"]
+                                elif out["name"] == a_full: res["h2h"]["a"] = out["price"]
+                                elif out["name"] == "Draw": res["h2h"]["d"] = out["price"]
+                        elif market["key"] == "spreads":
+                            for out in market["outcomes"]:
+                                if out["name"] == h_full: res["spreads"]["h"] = out["point"]
+                                elif out["name"] == a_full: res["spreads"]["a"] = out["point"]
+                        elif market["key"] == "totals":
+                            res["totals"]["line"] = market["outcomes"][0].get("point")
+                    if res["h2h"]: break
+            
+            # 用特殊分隔符存入，方便后续模糊匹配
+            cache[f"{h_full}||{a_full}"] = res
+    except Exception as e:
+        print(f"拉取 {league_code} 赔率失败: {e}")
+    return cache
 
 def poisson_deviance(y, mu):
     term = np.where(y > 0, y * np.log(y / mu), 0.0)
@@ -239,7 +240,6 @@ def get_performance_report(actual_results):
     pred_files = sorted(glob.glob("predictions_*.csv"))
     league_stats = {} 
     details = []
-    
     for f in pred_files:
         date_str = f.replace("predictions_", "").replace(".csv", "")
         if date_str < "2026-11-06": continue 
@@ -247,13 +247,11 @@ def get_performance_report(actual_results):
             pred_date = pd.to_datetime(date_str).normalize()
             df = pd.read_csv(f, encoding="utf-8-sig")
             if "message" in df.columns: continue
-            
             for _, row in df.iterrows():
                 lg_name = str(row.get("league", "未知")).strip()
                 h_cn, a_cn = str(row["home"]).strip(), str(row["away"]).strip()
                 h_en, a_en = translate_to_en(h_cn), translate_to_en(a_cn)
                 key = f"{h_en}||{a_en}"
-                
                 if key in actual_results:
                     matched_match = None
                     for match in actual_results[key]:
@@ -263,7 +261,6 @@ def get_performance_report(actual_results):
                     if matched_match:
                         actual_h, actual_a = matched_match["hg"], matched_match["ag"]
                         act_res = "H" if actual_h > actual_a else ("D" if actual_h == actual_a else "A")
-                        
                         top_a = str(row.get("top_scores_A", row.get("top_scores", ""))).split(";")[0].split(":")[0].strip()
                         pred_h_a, pred_a_a = map(int, top_a.split("-"))
                         pred_res_a = "H" if pred_h_a > pred_a_a else ("D" if pred_h_a == pred_a_a else "A")
@@ -278,15 +275,13 @@ def get_performance_report(actual_results):
 
                         if lg_name not in league_stats:
                             league_stats[lg_name] = {"total": 0, "A_wl": 0, "A_score": 0}
-                            
                         league_stats[lg_name]["total"] += 1
                         if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
                         if A_score_ok: league_stats[lg_name]["A_score"] += 1
                         
                         details.append({
-                            "date": date_str, "teams": f"{h_cn} vs {a_cn}",
-                            "act": f"{actual_h}-{actual_a}", "pred_a": top_a, "pred_b": top_b,
-                            "a_wl": A_wl_ok, "b_wl": B_wl_ok, "a_sc": A_score_ok, "b_sc": B_score_ok
+                            "date": date_str, "teams": f"{h_cn} vs {a_cn}", "act": f"{actual_h}-{actual_a}",
+                            "pred_a": top_a, "pred_b": top_b, "a_wl": A_wl_ok, "b_wl": B_wl_ok, "a_sc": A_score_ok, "b_sc": B_score_ok
                         })
         except Exception: pass
 
@@ -295,27 +290,17 @@ def get_performance_report(actual_results):
         total = sum(s["total"] for s in league_stats.values())
         total_wl = sum(s["A_wl"] for s in league_stats.values())
         total_sc = sum(s["A_score"] for s in league_stats.values())
-        
         md += f"总计结算 {total} 场 | 🎯 胜负: {total_wl/total:.1%} | ⚽ 比分: {total_sc/total:.1%}\n\n"
-        
         md += "🏆 **各联赛战绩盘点**\n\n"
         for lg, st in league_stats.items():
             if st["total"] > 0:
                 md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} | ⚽ {st['A_score']/st['total']:.1%}\n\n"
-            
         md += "近期明细 (最近5场):\n\n"
         for d in details[-5:]:
             if d['pred_a'] == d['pred_b']:
-                w_icon = '✅' if d['a_wl'] else '❌'
-                s_icon = '✅' if d['a_sc'] else '❌'
-                md += f"🔸 {d['teams']} (实际 {d['act']}) [猜{d['pred_a']} 胜负{w_icon} 比分{s_icon}]\n\n"
+                md += f"🔸 {d['teams']} (实际 {d['act']}) [猜{d['pred_a']} 胜负{'✅' if d['a_wl'] else '❌'} 比分{'✅' if d['a_sc'] else '❌'}]\n\n"
             else:
-                w_a = '✅' if d['a_wl'] else '❌'
-                s_a = '✅' if d['a_sc'] else '❌'
-                w_b = '✅' if d['b_wl'] else '❌'
-                s_b = '✅' if d['b_sc'] else '❌'
-                md += f"🔸 {d['teams']} (实际 {d['act']})\n\n"
-                md += f"  A:{d['pred_a']} [{w_a}{s_a}] | B:{d['pred_b']} [{w_b}{s_b}]\n\n"
+                md += f"🔸 {d['teams']} (实际 {d['act']})\n\n  A:{d['pred_a']} [{'✅' if d['a_wl'] else '❌'}{'✅' if d['a_sc'] else '❌'}] | B:{d['pred_b']} [{'✅' if d['b_wl'] else '❌'}{'✅' if d['b_sc'] else '❌'}]\n\n"
     else:
         md += "暂无已完赛记录。\n\n"
     return md
@@ -345,6 +330,16 @@ def main():
                     actual_results[key].append({"date": r['date'], "hg": int(r['hg']), "ag": int(r['ag'])})
         except: pass
 
+    # 👇 核心优化：先收集所有需要的联赛，一次性拉取赔率缓存
+    needed_leagues = set()
+    for _, r in fixtures.iterrows():
+        code = str(r["league"]).strip()
+        if code in LEAGUE_NAMES: needed_leagues.add(code)
+        
+    league_odds_cache = {}
+    for lg in needed_leagues:
+        league_odds_cache[lg] = fetch_league_odds_cache(lg)
+
     md = f"⚽ 今日预测 ({datetime.now().strftime('%m-%d')})\n\n"
 
     for _, r in fixtures.iterrows():
@@ -365,10 +360,18 @@ def main():
         a_en = fuzzy_match(a_en_raw, teams_list) if teams_list else a_en_raw
         h_cn, a_cn = translate_to_cn(h_en), translate_to_cn(a_en)
 
+        # 从缓存中模糊匹配当前比赛的赔率
+        api_data = None
+        for cache_key, odds_data in league_odds_cache.get(code, {}).items():
+            c_h, c_a = cache_key.split("||")
+            if (h_en.lower() in c_h.lower() or c_h.lower() in h_en.lower()) and \
+               (a_en.lower() in c_a.lower() or c_a.lower() in a_en.lower()):
+                api_data = odds_data
+                break
+
         # 纯赔率兜底逻辑
         if cache[code] is None or h_en not in cache[code]["home"].values and h_en not in cache[code]["away"].values:
-            api_data = get_api_odds_for_fixture(h_en, a_en, code)
-            if api_data and "h" in api_data["h2h"]:
+            if api_data and "h" in api_data.get("h2h", {}):
                 oh, od, oa = api_data["h2h"]["h"], api_data["h2h"]["d"], api_data["h2h"]["a"]
                 imp_h, imp_d, imp_a = 1/oh, 1/od, 1/oa
                 tot = imp_h + imp_d + imp_a
@@ -377,8 +380,8 @@ def main():
                 md += f"⚖️ 正常 【{name}】{h_cn} vs {a_cn}\n\n"
                 md += f"🛡️ **[纯赔率推算]** (本地无历史数据)\n\n"
                 md += f"📊 市场概率：主 {mkt_hw:.1%} | 平 {mkt_dr:.1%} | 客 {mkt_aw:.1%}\n\n"
-                if "line" in api_data["totals"]: md += f"🥅 大小球盘口：{api_data['totals']['line']}\n\n"
-                if "h" in api_data["spreads"]: md += f"⚖️ 让球盘口：主 {api_data['spreads']['h']} | 客 {api_data['spreads']['a']}\n\n"
+                if "line" in api_data.get("totals", {}): md += f"🥅 大小球盘口：{api_data['totals']['line']}\n\n"
+                if "h" in api_data.get("spreads", {}): md += f"⚖️ 让球盘口：主 {api_data['spreads']['h']} | 客 {api_data['spreads']['a']}\n\n"
                 md += f"💡 说明：缺乏模型支撑，仅供赔率参考。\n\n"
             else:
                 md += f"⚠️ 【{name}】{h_cn} vs {a_cn}：无历史数据且无赔率，跳过。\n\n"
@@ -410,8 +413,7 @@ def main():
             g /= g.sum()
             model_hw = float(np.tril(g, -1).sum()); model_dr = float(np.trace(g)); model_aw = float(np.triu(g, 1).sum())
 
-        api_data = get_api_odds_for_fixture(h_en, a_en, code)
-        has_odds = api_data is not None and "h" in api_data["h2h"]
+        has_odds = api_data is not None and "h" in api_data.get("h2h", {})
         val_tag_h, val_tag_a = "", ""
 
         if has_odds:
@@ -503,7 +505,6 @@ def main():
             
         md += f"⚽ 历史比分：{top3_A}\n\n"
 
-        # 盘口反推比分逻辑
         if has_odds and "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
             mkt_total_line = api_data["totals"]["line"]
             mkt_spread_home = api_data["spreads"]["h"]
@@ -524,7 +525,6 @@ def main():
             top3_mkt = " ".join([f"`{s[0]}`" for s in scores_mkt[:3]])
             md += f"🅰️ 盘口比分：{top3_mkt}\n\n"
             
-            # 判断共振或背离
             if top3_A == top3_mkt:
                 md += f"💡 **结论：模型与庄家高度共振。**\n\n"
             else:
