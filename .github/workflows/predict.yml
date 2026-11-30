@@ -1,8 +1,6 @@
 name: Daily Predictions
 
 on:
-  schedule:
-    - cron: '0 10 * * *'
   workflow_dispatch:
 
 jobs:
@@ -23,14 +21,9 @@ jobs:
       - name: 运行预测
         env:
           TZ: Asia/Shanghai
-          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}   # <--- 就是这行！把钥匙传进去
+          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python dc_predict.py
-        
-      - name: 运行复盘评估
-        env:
-          TZ: Asia/Shanghai
-        run: python evaluate.py
         
       - name: 提交所有更新
         run: |
