@@ -141,7 +141,6 @@ def fetch_league_odds_cache(league_code):
                             res["totals"]["line"] = market["outcomes"][0].get("point")
                     if res["h2h"]: break
             
-            # 用特殊分隔符存入，方便后续模糊匹配
             cache[f"{h_full}||{a_full}"] = res
     except Exception as e:
         print(f"拉取 {league_code} 赔率失败: {e}")
@@ -239,6 +238,7 @@ class DixonColes:
 def get_performance_report(actual_results):
     pred_files = sorted(glob.glob("predictions_*.csv"))
     league_stats = {} 
+    league_match_stats = {}
     details = []
     for f in pred_files:
         date_str = f.replace("predictions_", "").replace(".csv", "")
@@ -279,6 +279,19 @@ def get_performance_report(actual_results):
                         if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
                         if A_score_ok: league_stats[lg_name]["A_score"] += 1
                         
+                        # 👇 记录真实比赛的属性（平局、大球、双方进球）
+                        act_draw = (actual_h == actual_a)
+                        act_over25 = (actual_h + actual_a) >= 3
+                        act_btts = (actual_h > 0 and actual_a > 0)
+                        
+                        if lg_name not in league_match_stats:
+                            league_match_stats[lg_name] = {"total": 0, "draws": 0, "over25": 0, "btts": 0}
+                        
+                        league_match_stats[lg_name]["total"] += 1
+                        if act_draw: league_match_stats[lg_name]["draws"] += 1
+                        if act_over25: league_match_stats[lg_name]["over25"] += 1
+                        if act_btts: league_match_stats[lg_name]["btts"] += 1
+                        
                         details.append({
                             "date": date_str, "teams": f"{h_cn} vs {a_cn}", "act": f"{actual_h}-{actual_a}",
                             "pred_a": top_a, "pred_b": top_b, "a_wl": A_wl_ok, "b_wl": B_wl_ok, "a_sc": A_score_ok, "b_sc": B_score_ok
@@ -295,6 +308,15 @@ def get_performance_report(actual_results):
         for lg, st in league_stats.items():
             if st["total"] > 0:
                 md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} | ⚽ {st['A_score']/st['total']:.1%}\n\n"
+        
+        md += "🧬 **各联赛比赛基因 (真实赛果统计)**\n\n"
+        for lg, st in league_match_stats.items():
+            if st["total"] > 0:
+                draw_rate = st["draws"] / st["total"]
+                over_rate = st["over25"] / st["total"]
+                btts_rate = st["btts"] / st["total"]
+                md += f"▪️ {lg}: 平局 {draw_rate:.1%} | 大球 {over_rate:.1%} | 双方进 {btts_rate:.1%}\n\n"
+        
         md += "近期明细 (最近5场):\n\n"
         for d in details[-5:]:
             if d['pred_a'] == d['pred_b']:
@@ -330,7 +352,7 @@ def main():
                     actual_results[key].append({"date": r['date'], "hg": int(r['hg']), "ag": int(r['ag'])})
         except: pass
 
-    # 👇 核心优化：先收集所有需要的联赛，一次性拉取赔率缓存
+    # 👇 先收集所有需要的联赛，一次性拉取赔率缓存
     needed_leagues = set()
     for _, r in fixtures.iterrows():
         code = str(r["league"]).strip()
@@ -407,7 +429,7 @@ def main():
         model_dr = float(np.trace(g))
         model_aw = float(np.triu(g, 1).sum())
 
-        if code in ["I1", "F1"]:
+        if code == "I1" or code == "F1":
             model_dr += 0.03; model_hw -= 0.015; model_aw -= 0.015
             g = g * (1 + 0.03 / float(np.trace(g))) 
             g /= g.sum()
@@ -415,6 +437,7 @@ def main():
 
         has_odds = api_data is not None and "h" in api_data.get("h2h", {})
         val_tag_h, val_tag_a = "", ""
+        weight_tag = ""
 
         if has_odds:
             oh, od, oa = api_data["h2h"]["h"], api_data["h2h"]["d"], api_data["h2h"]["a"]
@@ -437,9 +460,22 @@ def main():
             elif ev_a > 0.05: 
                 val_tag_a = f"客胜EV +{ev_a:.1%} (凯利 {kelly_a:.1%})"
 
-            A_hw = WEIGHT_A * mkt_hw + (1 - WEIGHT_A) * model_hw
-            A_dr = WEIGHT_A * mkt_dr + (1 - WEIGHT_A) * model_dr
-            A_aw = WEIGHT_A * mkt_aw + (1 - WEIGHT_A) * model_aw
+            # 👇 联赛权重接管逻辑
+            if code == "F1":
+                weight_tag = " *(法甲赔率接管)*"
+                A_hw = 0.85 * mkt_hw + 0.15 * model_hw
+                A_dr = 0.85 * mkt_dr + 0.15 * model_dr
+                A_aw = 0.85 * mkt_aw + 0.15 * model_aw
+            elif code == "I1":
+                weight_tag = " *(意甲平局权重微调)*"
+                A_hw = 0.6 * mkt_hw + 0.4 * model_hw
+                A_dr = 0.6 * mkt_dr + 0.4 * model_dr
+                A_aw = 0.6 * mkt_aw + 0.4 * model_aw
+            else:
+                A_hw = WEIGHT_A * mkt_hw + (1 - WEIGHT_A) * model_hw
+                A_dr = WEIGHT_A * mkt_dr + (1 - WEIGHT_A) * model_dr
+                A_aw = WEIGHT_A * mkt_aw + (1 - WEIGHT_A) * model_aw
+
             g_A = g.copy()
             g_A[np.tril_indices(9, -1)] *= A_hw/model_hw if model_hw > 0 else 1
             g_A[np.diag_indices(9)] *= A_dr/model_dr if model_dr > 0 else 1
@@ -486,14 +522,14 @@ def main():
 
         top3_A = " ".join([f"`{s[0]}`" for s in scores_A[:3]])
         
-        md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}\n\n"
-        
-        if has_odds and (val_tag_h or val_tag_a):
-            md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
-            
+        # 👇 动态打标生成标题
         if has_odds:
+            md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}{weight_tag}\n\n"
+            if val_tag_h or val_tag_a:
+                md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
             md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
         else:
+            md += f"⚠️ 易爆冷 **[⚠️ 纯数据测算]** 【{name}】{h_cn} vs {a_cn}\n\n"
             md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
             
         md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n\n"
