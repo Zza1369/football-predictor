@@ -1,20 +1,33 @@
 league,home,away
+E0,Chelsea,Liverpool
 SP1,Racing Santander,La Coruna
 I1,Monza,Como
 D1,RB Leipzig,Mainz
 D1,Augsburg,FC Koln
 D1,Union Berlin,Hamburg
 D1,Freiburg,Hoffenheim
+E0,Leeds,Ipswich
+E0,Man United,Coventry
+E0,Bournemouth,Hull
+E0,Aston Villa,Crystal Palace
 I1,Frosinone,Inter
 D1,Eintracht Frankfurt,Werder Bremen
 F1,Strasbourg,Lorient
 F1,Paris FC,Le Mans
+E0,Brentford,Man City
 I1,Genoa,Torino
 SP1,Osasuna,Elche
+E0,Everton,Fulham
+E0,Newcastle,Sunderland
 I1,Lazio,Atalanta
 F1,Troyes,Lyon
 D1,Schalke 04,Dortmund
+E0,Tottenham,Arsenal
 D1,Elversberg,Stuttgart
+I1,Juventus,Udinese
 I1,Milan,Parma
 F1,Marseille,Nice
 SP1,Ath Madrid,Betis
+I1,Venezia,Sassuolo
+I1,Fiorentina,Cagliari
+SP1,Sevilla,Malaga
