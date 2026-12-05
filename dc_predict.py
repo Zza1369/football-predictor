@@ -105,25 +105,20 @@ def load_league(code):
     df = pd.concat(frames, ignore_index=True)
     return df.drop_duplicates(subset=["date", "home", "away"], keep="last").sort_values("date").reset_index(drop=True)
 
-# 👇 全新缓存函数：一次拉取整个联赛的赔率
 def fetch_league_odds_cache(league_code):
     if not ODDS_API_KEY: return {}
-    
     sport_key = next((k for k, v in API_LEAGUES.items() if v == league_code), None)
     if not sport_key: return {}
     
-    print(f"正在拉取 {LEAGUE_NAMES.get(league_code, league_code)} 的赔率数据...")
     params = {"apiKey": ODDS_API_KEY, "regions": "eu", "markets": "h2h,spreads,totals", "oddsFormat": "decimal"}
     cache = {}
     try:
         r = requests.get(f"https://api.the-odds-api.com/v4/sports/{sport_key}/odds/", params=params, timeout=15)
         if r.status_code != 200: return {}
-        
         matches = r.json()
         for m in matches:
             h_full = m["home_team"]
             a_full = m["away_team"]
-            
             res = {"h2h": {}, "spreads": {}, "totals": {}}
             for bookmaker in m.get("bookmakers", []):
                 if bookmaker["key"] in ["pinnacle", "bet365"]:
@@ -140,10 +135,8 @@ def fetch_league_odds_cache(league_code):
                         elif market["key"] == "totals":
                             res["totals"]["line"] = market["outcomes"][0].get("point")
                     if res["h2h"]: break
-            
             cache[f"{h_full}||{a_full}"] = res
-    except Exception as e:
-        print(f"拉取 {league_code} 赔率失败: {e}")
+    except Exception: pass
     return cache
 
 def poisson_deviance(y, mu):
@@ -279,7 +272,6 @@ def get_performance_report(actual_results):
                         if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
                         if A_score_ok: league_stats[lg_name]["A_score"] += 1
                         
-                        # 👇 记录真实比赛的属性（平局、大球、双方进球）
                         act_draw = (actual_h == actual_a)
                         act_over25 = (actual_h + actual_a) >= 3
                         act_btts = (actual_h > 0 and actual_a > 0)
@@ -352,7 +344,6 @@ def main():
                     actual_results[key].append({"date": r['date'], "hg": int(r['hg']), "ag": int(r['ag'])})
         except: pass
 
-    # 👇 先收集所有需要的联赛，一次性拉取赔率缓存
     needed_leagues = set()
     for _, r in fixtures.iterrows():
         code = str(r["league"]).strip()
@@ -382,7 +373,6 @@ def main():
         a_en = fuzzy_match(a_en_raw, teams_list) if teams_list else a_en_raw
         h_cn, a_cn = translate_to_cn(h_en), translate_to_cn(a_en)
 
-        # 从缓存中模糊匹配当前比赛的赔率
         api_data = None
         for cache_key, odds_data in league_odds_cache.get(code, {}).items():
             c_h, c_a = cache_key.split("||")
@@ -391,7 +381,6 @@ def main():
                 api_data = odds_data
                 break
 
-        # 纯赔率兜底逻辑
         if cache[code] is None or h_en not in cache[code]["home"].values and h_en not in cache[code]["away"].values:
             if api_data and "h" in api_data.get("h2h", {}):
                 oh, od, oa = api_data["h2h"]["h"], api_data["h2h"]["d"], api_data["h2h"]["a"]
@@ -460,7 +449,6 @@ def main():
             elif ev_a > 0.05: 
                 val_tag_a = f"客胜EV +{ev_a:.1%} (凯利 {kelly_a:.1%})"
 
-            # 👇 联赛权重接管逻辑
             if code == "F1":
                 weight_tag = " *(法甲赔率接管)*"
                 A_hw = 0.85 * mkt_hw + 0.15 * model_hw
@@ -522,14 +510,26 @@ def main():
 
         top3_A = " ".join([f"`{s[0]}`" for s in scores_A[:3]])
         
-        # 👇 动态打标生成标题
         if has_odds:
             md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}{weight_tag}\n\n"
             if val_tag_h or val_tag_a:
                 md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
+            
+            # 👇 新增：结合赔率反推的预期进球
+            if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
+                mkt_total_line = api_data["totals"]["line"]
+                mkt_spread_home = api_data["spreads"]["h"]
+                lh_mkt = (mkt_total_line - mkt_spread_home) / 2.0
+                la_mkt = (mkt_total_line + mkt_spread_home) / 2.0
+                md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f}) | 盘口 ({lh_mkt:.2f} : {la_mkt:.2f})\n\n"
+            else:
+                md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f})\n\n"
+                
             md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
         else:
             md += f"⚠️ 易爆冷 **[⚠️ 纯数据测算]** 【{name}】{h_cn} vs {a_cn}\n\n"
+            # 👇 新增：纯数据的预期进球
+            md += f"🎯 预期进球：纯数据 ({lh:.2f} : {la:.2f})\n\n"
             md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
             
         md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n\n"
