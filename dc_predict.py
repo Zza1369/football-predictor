@@ -232,7 +232,9 @@ def get_performance_report(actual_results):
     pred_files = sorted(glob.glob("predictions_*.csv"))
     league_stats = {} 
     league_match_stats = {}
+    league_history = {} # 记录每场的胜负和比分对错，用于趋势分析
     details = []
+    
     for f in pred_files:
         date_str = f.replace("predictions_", "").replace(".csv", "")
         if date_str < "2026-11-06": continue 
@@ -268,10 +270,16 @@ def get_performance_report(actual_results):
 
                         if lg_name not in league_stats:
                             league_stats[lg_name] = {"total": 0, "A_wl": 0, "A_score": 0}
+                            league_history[lg_name] = {"wl": [], "sc": []}
+                            
                         league_stats[lg_name]["total"] += 1
                         if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
                         if A_score_ok: league_stats[lg_name]["A_score"] += 1
                         
+                        # 记录历史轨迹 (1代表对，0代表错)
+                        league_history[lg_name]["wl"].append(1 if A_wl_ok else 0)
+                        league_history[lg_name]["sc"].append(1 if A_score_ok else 0)
+
                         act_draw = (actual_h == actual_a)
                         act_over25 = (actual_h + actual_a) >= 3
                         act_btts = (actual_h > 0 and actual_a > 0)
@@ -296,10 +304,32 @@ def get_performance_report(actual_results):
         total_wl = sum(s["A_wl"] for s in league_stats.values())
         total_sc = sum(s["A_score"] for s in league_stats.values())
         md += f"总计结算 {total} 场 | 🎯 胜负: {total_wl/total:.1%} | ⚽ 比分: {total_sc/total:.1%}\n\n"
-        md += "🏆 **各联赛战绩盘点**\n\n"
+        
+        md += "🏆 **各联赛战绩与趋势**\n\n"
         for lg, st in league_stats.items():
             if st["total"] > 0:
-                md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} | ⚽ {st['A_score']/st['total']:.1%}\n\n"
+                # 计算趋势 (最近10场 vs 总胜率)
+                wl_hist = league_history[lg]["wl"]
+                sc_hist = league_history[lg]["sc"]
+                wl_trend, sc_trend = "样本不足", "样本不足"
+                
+                if len(wl_hist) >= 10:
+                    recent_wl = sum(wl_hist[-10:]) / 10
+                    recent_sc = sum(sc_hist[-10:]) / 10
+                    total_wl_rate = st["A_wl"] / st["total"]
+                    total_sc_rate = st["A_score"] / st["total"]
+                    
+                    # 胜平负趋势
+                    if recent_wl < total_wl_rate - 0.15: wl_trend = "↓ 连降"
+                    elif recent_wl > total_wl_rate + 0.15: wl_trend = "↑ 回升"
+                    else: wl_trend = "→ 持平"
+                        
+                    # 比分趋势
+                    if recent_sc < total_sc_rate - 0.10: sc_trend = "↓ 连降"
+                    elif recent_sc > total_sc_rate + 0.10: sc_trend = "↑ 回升"
+                    else: sc_trend = "→ 持平"
+                    
+                md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} ({wl_trend}) | ⚽ {st['A_score']/st['total']:.1%} ({sc_trend})\n\n"
         
         md += "🧬 **各联赛比赛基因 (真实赛果统计)**\n\n"
         for lg, st in league_match_stats.items():
@@ -515,21 +545,22 @@ def main():
             if val_tag_h or val_tag_a:
                 md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
             
-            # 👇 新增：结合赔率反推的预期进球
             if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
                 mkt_total_line = api_data["totals"]["line"]
                 mkt_spread_home = api_data["spreads"]["h"]
                 lh_mkt = (mkt_total_line - mkt_spread_home) / 2.0
                 la_mkt = (mkt_total_line + mkt_spread_home) / 2.0
                 md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f}) | 盘口 ({lh_mkt:.2f} : {la_mkt:.2f})\n\n"
+                md += f"🥅 预期总进球：历史 {lh+la:.2f} | 盘口 {lh_mkt+la_mkt:.2f}\n\n"
             else:
                 md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f})\n\n"
+                md += f"🥅 预期总进球：历史 {lh+la:.2f}\n\n"
                 
             md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
         else:
             md += f"⚠️ 易爆冷 **[⚠️ 纯数据测算]** 【{name}】{h_cn} vs {a_cn}\n\n"
-            # 👇 新增：纯数据的预期进球
             md += f"🎯 预期进球：纯数据 ({lh:.2f} : {la:.2f})\n\n"
+            md += f"🥅 预期总进球：纯数据 {lh+la:.2f}\n\n"
             md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
             
         md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n\n"
