@@ -151,7 +151,7 @@ def rho_correction(hg, ag, lh, la, rho):
     return 1.0
 
 class DixonColes:
-    def __init__(self, xi=0.0035, use_xg=True):
+    def __init__(self, xi=0.0050, use_xg=True):
         self.xi = xi
         self.use_xg = use_xg
 
