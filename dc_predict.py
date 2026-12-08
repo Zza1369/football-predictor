@@ -232,7 +232,7 @@ def get_performance_report(actual_results):
     pred_files = sorted(glob.glob("predictions_*.csv"))
     league_stats = {} 
     league_match_stats = {}
-    league_history = {} # 记录每场的胜负和比分对错，用于趋势分析
+    league_history = {}
     details = []
     
     for f in pred_files:
@@ -276,7 +276,6 @@ def get_performance_report(actual_results):
                         if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
                         if A_score_ok: league_stats[lg_name]["A_score"] += 1
                         
-                        # 记录历史轨迹 (1代表对，0代表错)
                         league_history[lg_name]["wl"].append(1 if A_wl_ok else 0)
                         league_history[lg_name]["sc"].append(1 if A_score_ok else 0)
 
@@ -308,7 +307,6 @@ def get_performance_report(actual_results):
         md += "🏆 **各联赛战绩与趋势**\n\n"
         for lg, st in league_stats.items():
             if st["total"] > 0:
-                # 计算趋势 (最近10场 vs 总胜率)
                 wl_hist = league_history[lg]["wl"]
                 sc_hist = league_history[lg]["sc"]
                 wl_trend, sc_trend = "样本不足", "样本不足"
@@ -319,12 +317,10 @@ def get_performance_report(actual_results):
                     total_wl_rate = st["A_wl"] / st["total"]
                     total_sc_rate = st["A_score"] / st["total"]
                     
-                    # 胜平负趋势
                     if recent_wl < total_wl_rate - 0.15: wl_trend = "↓ 连降"
                     elif recent_wl > total_wl_rate + 0.15: wl_trend = "↑ 回升"
                     else: wl_trend = "→ 持平"
                         
-                    # 比分趋势
                     if recent_sc < total_sc_rate - 0.10: sc_trend = "↓ 连降"
                     elif recent_sc > total_sc_rate + 0.10: sc_trend = "↑ 回升"
                     else: sc_trend = "→ 持平"
@@ -444,6 +440,25 @@ def main():
         rest_h, rest_a = get_rest(h_en), get_rest(a_en)
 
         g, lh, la = model.predict(h_en, a_en, rest_h, rest_a)
+        
+        # 👇 核心优化：实力悬殊大胜补丁
+        if api_data and "spreads" in api_data and "h" in api_data["spreads"]:
+            mkt_spread = api_data["spreads"]["h"]
+            if abs(mkt_spread) >= 1.5:
+                boost = 1.0 + (abs(mkt_spread) - 1.0) * 0.15
+                if mkt_spread < 0:
+                    lh *= boost; la *= 0.95
+                else:
+                    la *= boost; lh *= 0.95
+                g = np.zeros((MAX_GOALS + 1, MAX_GOALS + 1))
+                for h in range(MAX_GOALS + 1):
+                    for a in range(MAX_GOALS + 1):
+                        p = poisson.pmf(h, lh) * poisson.pmf(a, la)
+                        p *= rho_correction(h, a, lh, la, model.rho)
+                        g[h, a] = p
+                g = np.clip(g, 0, None)
+                g /= g.sum()
+                
         model_hw = float(np.tril(g, -1).sum())
         model_dr = float(np.trace(g))
         model_aw = float(np.triu(g, 1).sum())
@@ -538,8 +553,21 @@ def main():
         ah_lose = 1 - ah_win - ah_push
         btts_yes = sum(g_A[h,a] for h in range(9) for a in range(9) if h>0 and a>0)
 
-        top3_A = " ".join([f"`{s[0]}`" for s in scores_A[:3]])
+        # 👇 增加概率展示的比分字符串
+        top3_A_prob = " ".join([f"`{s[0]}`({s[1]:.1%})" for s in scores_A[:3]])
         
+        # 👇 计算进球数概率
+        goals_prob = {}
+        for i in range(6):
+            if i == 5:
+                goals_prob[i] = sum(g_A[h,a] for h in range(9) for a in range(9) if h+a >= 5)
+            else:
+                goals_prob[i] = sum(g_A[h,a] for h in range(9) for a in range(9) if h+a == i)
+        
+        # 排序并截取前3高概率的进球数
+        top_goals = sorted([(k, v) for k, v in goals_prob.items()], key=lambda x: x[1], reverse=True)[:3]
+        top_goals_str = " | ".join([f"{k}球({v:.1%})" if k<5 else f"5+球({v:.1%})" for k, v in top_goals])
+
         if has_odds:
             md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}{weight_tag}\n\n"
             if val_tag_h or val_tag_a:
@@ -569,8 +597,10 @@ def main():
             md += f"🥅 大小/双方进：**大 {over_25:.1%} (主推大)** | 双方进 {btts_yes:.1%}\n\n"
         else:
             md += f"🥅 大小/双方进：**小 {1-over_25:.1%} (主推小)** | 双方进 {btts_yes:.1%}\n\n"
-            
-        md += f"⚽ 历史比分：{top3_A}\n\n"
+        
+        # 新增：总进球数与比分概率
+        md += f"⚽ 进球数概率：{top_goals_str}\n\n"
+        md += f"⚽ 历史比分：{top3_A_prob}\n\n"
 
         if has_odds and "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
             mkt_total_line = api_data["totals"]["line"]
@@ -589,8 +619,8 @@ def main():
             g_mkt /= g_mkt.sum()
             
             scores_mkt = sorted([(f"{h}-{a}", float(g_mkt[h, a])) for h in range(g_mkt.shape[0]) for a in range(g_mkt.shape[1])], key=lambda x: x[1], reverse=True)
-            top3_mkt = " ".join([f"`{s[0]}`" for s in scores_mkt[:3]])
-            md += f"🅰️ 盘口比分：{top3_mkt}\n\n"
+            top3_mkt_prob = " ".join([f"`{s[0]}`({s[1]:.1%})" for s in scores_mkt[:3]])
+            md += f"🅰️ 盘口比分：{top3_mkt_prob}\n\n"
             
             if top3_A == top3_mkt:
                 md += f"💡 **结论：模型与庄家高度共振。**\n\n"
