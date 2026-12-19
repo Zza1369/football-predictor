@@ -650,7 +650,7 @@ def main():
                 la_mkt = (mkt_total_line_val + mkt_spread_home) / 2.0
                 md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f}) | 盘口 ({lh_mkt:.2f} : {la_mkt:.2f})\n\n"
                 md += f"🥅 预期总进球：历史 {lh+la:.2f} | 盘口 {lh_mkt+la_mkt:.2f}\n\n"
-            else:
+        else:
                 md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f})\n\n"
                 md += f"🥅 预期总进球：历史 {lh+la:.2f}\n\n"
 
