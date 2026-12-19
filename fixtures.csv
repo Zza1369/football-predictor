@@ -1,8 +1,4 @@
 league,home,away
-F1,Nice,Toulouse
-I1,Frosinone,Lazio
-D1,Bayern Munich,Werder Bremen
-E1,West Brom,Sheffield United
 E0,Brentford,Newcastle
 SP1,Sevilla,Racing Santander
 D1,Mainz,FC Koln
@@ -17,11 +13,15 @@ SP1,Osasuna,Villarreal
 I1,Roma,Juventus
 I1,Fiorentina,Bologna
 SP1,Vallecano,Malaga
-F1,Lyon,Nancy
 E0,Sunderland,Crystal Palace
+E0,Nott'm Forest,Everton
 I1,Venezia,Monza
 I1,Torino,Cagliari
+D1,Freiburg,Stuttgart
 SP1,Celta,Ath Madrid
 E0,Arsenal,Man United
 D1,Union Berlin,Hoffenheim
 D1,Schalke 04,M'gladbach
+I1,Atalanta,Napoli
+E0,Chelsea,Aston Villa
+SP1,Ath Bilbao,Betis
