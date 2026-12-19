@@ -28,12 +28,13 @@ API_LEAGUES = {
 }
 
 LEAGUE_NAMES = {
-    "E0": "英超", "SP1": "西甲", "D1": "德甲", "I1": "意甲", "F1": "法甲", "E1": "英冠", "CL": "欧冠", "EL": "欧罗巴", "ECL": "欧协联"
+    "E0": "英超", "SP1": "西甲", "D1": "德甲", "I1": "意甲", "F1": "法甲",
+    "E1": "英冠", "CL": "欧冠", "EL": "欧罗巴", "ECL": "欧协联"
 }
 
 MAX_GOALS = 8
-WEIGHT_A = 0.5 
-WEIGHT_B = 0.8 
+WEIGHT_A = 0.5
+WEIGHT_B = 0.8
 
 EN_TO_CN = {
     "Man United": "曼联", "Man City": "曼城", "Liverpool": "利物浦", "Arsenal": "阿森纳", "Chelsea": "切尔西",
@@ -46,24 +47,29 @@ EN_TO_CN = {
     "Sociedad": "皇家社会", "Betis": "皇家贝蒂斯", "Villarreal": "比利亚雷亚尔", "Valencia": "瓦伦西亚",
     "Girona": "赫罗纳", "Celta": "塞尔塔", "Vallecano": "巴列卡诺", "Osasuna": "奥萨苏纳",
     "Mallorca": "马洛卡", "Getafe": "赫塔菲", "Alaves": "阿拉维斯", "Las Palmas": "拉斯帕尔马斯",
-    "Leganes": "莱加内斯", "Valladolid": "巴拉多利德", "Espanol": "西班牙人", "Sevilla": "塞维利亚", "Oviedo": "奥维耶多",
-    "Levante": "莱万特", "Bayern Munich": "拜仁", "Leverkusen": "勒沃库森", "Dortmund": "多特蒙德", 
-    "RB Leipzig": "莱比锡红牛", "Eintracht Frankfurt": "法兰克福", "Stuttgart": "斯图加特", "Freiburg": "弗莱堡", 
-    "Wolfsburg": "沃尔夫斯堡", "Mainz": "美因茨", "Hoffenheim": "霍芬海姆", "Augsburg": "奥格斯堡", 
-    "Werder Bremen": "不莱梅", "Union Berlin": "柏林联合", "M'gladbach": "门兴", "St Pauli": "圣保利", 
-    "Heidenheim": "海登海姆", "Holstein Kiel": "荷尔斯泰因基尔", "Bochum": "波鸿", "Hamburg": "汉堡", 
-    "FC Koln": "科隆", "Inter": "国米", "Milan": "AC米兰", "Juventus": "尤文图斯", "Napoli": "那不勒斯", 
-    "Roma": "罗马", "Lazio": "拉齐奥", "Atalanta": "亚特兰大", "Fiorentina": "佛罗伦萨", "Bologna": "博洛尼亚",
-    "Torino": "都灵", "Udinese": "乌迪内斯", "Genoa": "热那亚", "Cagliari": "卡利亚里", "Lecce": "莱切",
-    "Verona": "维罗纳", "Empoli": "恩波利", "Parma": "帕尔马", "Como": "科莫", "Venezia": "威尼斯", "Monza": "蒙扎",
-    "Paris SG": "巴黎圣日耳曼", "Monaco": "摩纳哥", "Marseille": "马赛", "Lille": "里尔", "Lyon": "里昂",
-    "Nice": "尼斯", "Lens": "朗斯", "Rennes": "雷恩", "Strasbourg": "斯特拉斯堡", "Brest": "布雷斯特",
-    "Toulouse": "图卢兹", "Montpellier": "蒙彼利埃", "Nantes": "南特", "Reims": "兰斯",
-    "Auxerre": "欧塞尔", "Angers": "昂热", "Le Havre": "勒阿弗尔", "St Etienne": "圣埃蒂安", "Metz": "梅斯", "Lorient": "洛里昂", "Paris FC": "巴黎FC",
-    "Benfica": "本菲卡", "Porto": "波尔图", "Sporting CP": "葡萄牙体育", "Ajax": "阿贾克斯", 
-    "PSV Eindhoven": "埃因霍温", "Feyenoord": "费耶诺德", "Celtic": "凯尔特人", "Galatasaray": "加拉塔萨雷",
-    "Club Brugge": "布鲁日", "Red Star Belgrade": "贝尔格莱德红星", "Shakhtar Donetsk": "顿涅茨克矿工",
-    "Bayer Leverkusen": "勒沃库森", "Atletico Madrid": "马竞", "AC Milan": "AC米兰", "PSG": "巴黎圣日耳曼"
+    "Leganes": "莱加内斯", "Valladolid": "巴拉多利德", "Espanol": "西班牙人", "Sevilla": "塞维利亚",
+    "Oviedo": "奥维耶多", "Levante": "莱万特", "Bayern Munich": "拜仁", "Leverkusen": "勒沃库森",
+    "Dortmund": "多特蒙德", "RB Leipzig": "莱比锡红牛", "Eintracht Frankfurt": "法兰克福",
+    "Stuttgart": "斯图加特", "Freiburg": "弗莱堡", "Wolfsburg": "沃尔夫斯堡", "Mainz": "美因茨",
+    "Hoffenheim": "霍芬海姆", "Augsburg": "奥格斯堡", "Werder Bremen": "不莱梅",
+    "Union Berlin": "柏林联合", "M'gladbach": "门兴", "St Pauli": "圣保利",
+    "Heidenheim": "海登海姆", "Holstein Kiel": "荷尔斯泰因基尔", "Bochum": "波鸿",
+    "Hamburg": "汉堡", "FC Koln": "科隆", "Inter": "国米", "Milan": "AC米兰",
+    "Juventus": "尤文图斯", "Napoli": "那不勒斯", "Roma": "罗马", "Lazio": "拉齐奥",
+    "Atalanta": "亚特兰大", "Fiorentina": "佛罗伦萨", "Bologna": "博洛尼亚",
+    "Torino": "都灵", "Udinese": "乌迪内斯", "Genoa": "热那亚", "Cagliari": "卡利亚里",
+    "Lecce": "莱切", "Verona": "维罗纳", "Empoli": "恩波利", "Parma": "帕尔马",
+    "Como": "科莫", "Venezia": "威尼斯", "Monza": "蒙扎", "Paris SG": "巴黎圣日耳曼",
+    "Monaco": "摩纳哥", "Marseille": "马赛", "Lille": "里尔", "Lyon": "里昂",
+    "Nice": "尼斯", "Lens": "朗斯", "Rennes": "雷恩", "Strasbourg": "斯特拉斯堡",
+    "Brest": "布雷斯特", "Toulouse": "图卢兹", "Montpellier": "蒙彼利埃", "Nantes": "南特",
+    "Reims": "兰斯", "Auxerre": "欧塞尔", "Angers": "昂热", "Le Havre": "勒阿弗尔",
+    "St Etienne": "圣埃蒂安", "Metz": "梅斯", "Lorient": "洛里昂", "Paris FC": "巴黎FC",
+    "Benfica": "本菲卡", "Porto": "波尔图", "Sporting CP": "葡萄牙体育", "Ajax": "阿贾克斯",
+    "PSV Eindhoven": "埃因霍温", "Feyenoord": "费耶诺德", "Celtic": "凯尔特人",
+    "Galatasaray": "加拉塔萨雷", "Club Brugge": "布鲁日", "Red Star Belgrade": "贝尔格莱德红星",
+    "Shakhtar Donetsk": "顿涅茨克矿工", "Bayer Leverkusen": "勒沃库森",
+    "Atletico Madrid": "马竞", "AC Milan": "AC米兰", "PSG": "巴黎圣日耳曼"
 }
 CN_TO_EN = {v: k for k, v in EN_TO_CN.items()}
 
@@ -129,7 +135,7 @@ def load_league(code):
         raw = raw.rename(columns={"Date": "date", "HomeTeam": "home", "AwayTeam": "away", "FTHG": "hg", "FTAG": "ag"})
         frames.append(_std(raw))
     except: pass
-    if not frames: return None 
+    if not frames: return None
     df = pd.concat(frames, ignore_index=True)
     return df.drop_duplicates(subset=["date", "home", "away"], keep="last").sort_values("date").reset_index(drop=True)
 
@@ -201,8 +207,10 @@ class DixonColes:
         hi, ai = df["home_idx"].values, df["away_idx"].values
         lh = np.exp(ah[hi] - da[ai] + h_adv)
         la = np.exp(aa[ai] - dh[hi])
-        if self.use_xg: loss = poisson_deviance(df["xg_home"].values, lh) + poisson_deviance(df["xg_away"].values, la)
-        else: loss = -(poisson.logpmf(df["hg"].values, lh) + poisson.logpmf(df["ag"].values, la))
+        if self.use_xg:
+            loss = poisson_deviance(df["xg_home"].values, lh) + poisson_deviance(df["xg_away"].values, la)
+        else:
+            loss = -(poisson.logpmf(df["hg"].values, lh) + poisson.logpmf(df["ag"].values, la))
         reg = 0.01 * np.sum(p[:4*n]**2)
         return np.sum(w * loss) + reg
 
@@ -217,7 +225,8 @@ class DixonColes:
         w = np.exp(-self.xi * days)
         if self.use_xg:
             mask = (df_fit_all["xg_home"].notna() & df_fit_all["xg_away"].notna()).values
-            if mask.sum() / len(df_fit_all) < 0.5: self.use_xg = False
+            if mask.sum() / len(df_fit_all) < 0.5:
+                self.use_xg = False
             else:
                 df_fit = df_fit_all[mask].reset_index(drop=True)
                 w_fit = w[mask]
@@ -235,14 +244,19 @@ class DixonColes:
         hg, ag = df["hg"].values, df["ag"].values
         lh = np.exp(self.ah[hi] - self.da[ai] + self.home_adv)
         la = np.exp(self.aa[ai] - self.dh[hi])
+
         def nll(rho):
             t = np.ones_like(lh)
-            m00 = (hg == 0) & (ag == 0); m01 = (hg == 0) & (ag == 1); m10 = (hg == 1) & (ag == 0); m11 = (hg == 1) & (ag == 1)
-            t[m00] = 1 - lh[m00] * la[m00] * rho; t[m01] = 1 + lh[m01] * rho
-            t[m10] = 1 + la[m10] * rho; t[m11] = 1 - rho
+            m00 = (hg == 0) & (ag == 0); m01 = (hg == 0) & (ag == 1)
+            m10 = (hg == 1) & (ag == 0); m11 = (hg == 1) & (ag == 1)
+            t[m00] = 1 - lh[m00] * la[m00] * rho
+            t[m01] = 1 + lh[m01] * rho
+            t[m10] = 1 + la[m10] * rho
+            t[m11] = 1 - rho
             t = np.clip(t, 1e-10, None)
             ll = poisson.logpmf(hg, lh) + poisson.logpmf(ag, la) + np.log(t)
             return -np.sum(w * ll)
+
         r = minimize_scalar(nll, bounds=(-0.2, 0.2), method="bounded")
         self.rho = float(r.x)
 
@@ -254,20 +268,20 @@ class DixonColes:
         elif rest_h <= 2: lh *= 0.82
         if rest_a == 3: la *= 0.90
         elif rest_a <= 2: la *= 0.82
-        if away_streak_h: lh *= 0.95 
-        if away_streak_a: la *= 0.95 
+        if away_streak_h: lh *= 0.95
+        if away_streak_a: la *= 0.95
         g = build_grid(lh, la, self.rho, max_goals)
         return g, lh, la
 
 def get_performance_report(actual_results):
     pred_files = sorted(glob.glob("predictions_*.csv"))
-    league_stats = {} 
+    league_stats = {}
     league_match_stats = {}
-    league_history = {} 
+    league_history = {}
     details = []
     for f in pred_files:
         date_str = f.replace("predictions_", "").replace(".csv", "")
-        if date_str < "2026-11-06": continue 
+        if date_str < "2026-11-06": continue
         try:
             pred_date = pd.to_datetime(date_str).normalize()
             df = pd.read_csv(f, encoding="utf-8-sig")
@@ -291,7 +305,7 @@ def get_performance_report(actual_results):
                         pred_res_a = "H" if pred_h_a > pred_a_a else ("D" if pred_h_a == pred_a_a else "A")
                         A_wl_ok = (act_res == pred_res_a)
                         A_score_ok = (pred_h_a == actual_h and pred_a_a == actual_a)
-                        
+
                         top_b = str(row.get("top_scores_B", row.get("top_scores", ""))).split(";")[0].split(":")[0].strip()
                         pred_h_b, pred_a_b = map(int, top_b.split("-"))
                         pred_res_b = "H" if pred_h_b > pred_a_b else ("D" if pred_h_b == pred_a_b else "A")
@@ -316,10 +330,11 @@ def get_performance_report(actual_results):
                         if act_draw: league_match_stats[lg_name]["draws"] += 1
                         if act_over25: league_match_stats[lg_name]["over25"] += 1
                         if act_btts: league_match_stats[lg_name]["btts"] += 1
-                        
+
                         details.append({
                             "date": date_str, "teams": f"{h_cn} vs {a_cn}", "act": f"{actual_h}-{actual_a}",
-                            "pred_a": top_a, "pred_b": top_b, "a_wl": A_wl_ok, "b_wl": B_wl_ok, "a_sc": A_score_ok, "b_sc": B_score_ok
+                            "pred_a": top_a, "pred_b": top_b, "a_wl": A_wl_ok, "b_wl": B_wl_ok,
+                            "a_sc": A_score_ok, "b_sc": B_score_ok
                         })
         except Exception: pass
 
@@ -347,6 +362,7 @@ def get_performance_report(actual_results):
                     elif recent_sc > total_sc_rate + 0.10: sc_trend = "↑ 回升"
                     else: sc_trend = "→ 持平"
                 md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} ({wl_trend}) | ⚽ {st['A_score']/st['total']:.1%} ({sc_trend})\n\n"
+
         md += "🧬 **各联赛比赛基因 (真实赛果统计)**\n\n"
         for lg, st in league_match_stats.items():
             if st["total"] > 0:
@@ -354,6 +370,7 @@ def get_performance_report(actual_results):
                 over_rate = st["over25"] / st["total"]
                 btts_rate = st["btts"] / st["total"]
                 md += f"▪️ {lg}: 平局 {draw_rate:.1%} | 大球 {over_rate:.1%} | 双方进 {btts_rate:.1%}\n\n"
+
         md += "近期明细 (最近5场):\n\n"
         for d in details[-5:]:
             if d['pred_a'] == d['pred_b']:
@@ -368,7 +385,9 @@ def push_to_wechat(md_text):
     key = os.environ.get("SERVERCHAN_KEY")
     if not key: return
     try:
-        requests.post(f"https://sctapi.ftqq.com/{key}.send", data={"title": f"⚽ 今日预测与战绩 {datetime.now().strftime('%m月%d日')}", "desp": md_text}, timeout=10)
+        requests.post(f"https://sctapi.ftqq.com/{key}.send",
+                      data={"title": f"⚽ 今日预测与战绩 {datetime.now().strftime('%m月%d日')}", "desp": md_text},
+                      timeout=10)
     except Exception as e: print(f"微信异常: {e}")
 
 def main():
@@ -379,7 +398,7 @@ def main():
     results, cache, fitted = [], {}, {}
     actual_results = {}
     injuries = load_injuries()
-    
+
     for code in LEAGUE_NAMES.keys():
         try:
             df = load_league(code)
@@ -394,7 +413,7 @@ def main():
     for _, r in fixtures.iterrows():
         code = str(r["league"]).strip()
         if code in LEAGUE_NAMES: needed_leagues.add(code)
-        
+
     league_odds_cache = {}
     for lg in needed_leagues:
         league_odds_cache[lg] = fetch_league_odds_cache(lg)
@@ -414,7 +433,7 @@ def main():
         teams_list = []
         if cache[code] is not None:
             teams_list = sorted(set(cache[code]["home"]) | set(cache[code]["away"]))
-            
+
         h_en = fuzzy_match(h_en_raw, teams_list) if teams_list else h_en_raw
         a_en = fuzzy_match(a_en_raw, teams_list) if teams_list else a_en_raw
         h_cn, a_cn = translate_to_cn(h_en), translate_to_cn(a_en)
@@ -433,12 +452,14 @@ def main():
                 imp_h, imp_d, imp_a = 1/oh, 1/od, 1/oa
                 tot = imp_h + imp_d + imp_a
                 mkt_hw, mkt_dr, mkt_aw = imp_h/tot, imp_d/tot, imp_a/tot
-                
+
                 md += f"⚖️ 正常 【{name}】{h_cn} vs {a_cn}\n\n"
                 md += f"🛡️ **[纯赔率推算]** (本地无历史数据)\n\n"
                 md += f"📊 市场概率：主 {mkt_hw:.1%} | 平 {mkt_dr:.1%} | 客 {mkt_aw:.1%}\n\n"
-                if "line" in api_data.get("totals", {}): md += f"🥅 大小球盘口：{api_data['totals']['line']}\n\n"
-                if "h" in api_data.get("spreads", {}): md += f"⚖️ 让球盘口：主 {api_data['spreads']['h']} | 客 {api_data['spreads']['a']}\n\n"
+                if "line" in api_data.get("totals", {}):
+                    md += f"🥅 大小球盘口：{api_data['totals']['line']}\n\n"
+                if "h" in api_data.get("spreads", {}):
+                    md += f"⚖️ 让球盘口：主 {api_data['spreads']['h']} | 客 {api_data['spreads']['a']}\n\n"
                 md += f"💡 说明：缺乏模型支撑，仅供赔率参考。\n\n"
             else:
                 md += f"⚠️ 【{name}】{h_cn} vs {a_cn}：无历史数据且无赔率，跳过。\n\n"
@@ -454,17 +475,17 @@ def main():
 
         df_league = cache[code]
         today = pd.Timestamp.now().normalize()
+
         def get_rest(team):
             m = df_league[((df_league["home"] == team) | (df_league["away"] == team)) & (df_league["date"] < today)]
-            return 99 if len(m)==0 else (today - m["date"].max()).days
-        rest_h, rest_a = get_rest(h_en), get_rest(a_en)
+            return 99 if len(m) == 0 else (today - m["date"].max()).days
 
+        rest_h, rest_a = get_rest(h_en), get_rest(a_en)
         g, lh, la = model.predict(h_en, a_en, rest_h, rest_a)
 
         has_odds = api_data is not None and "h" in api_data.get("h2h", {})
         mkt_total_line = api_data.get("totals", {}).get("line", None) if has_odds else None
 
-        # ================= 攻防分离伤病修正 =================
         h_inj = get_inj(injuries, h_cn, h_en)
         a_inj = get_inj(injuries, a_cn, a_en)
         inj_adjusted = False
@@ -481,9 +502,7 @@ def main():
             lh = lh * h_inj["attack"] * a_inj["defense"]
             la = la * a_inj["attack"] * h_inj["defense"]
             g = build_grid(lh, la, model.rho)
-        # ====================================================
 
-        # 高开放/防守残缺判断
         high_tail_risk = False
         if inj_adjusted and (h_inj["defense"] >= 1.15 or a_inj["defense"] >= 1.15):
             high_tail_risk = True
@@ -492,7 +511,6 @@ def main():
         if has_odds and mkt_total_line is not None and mkt_total_line >= 3.0:
             high_tail_risk = True
 
-        # 尾部概率放大：不再让所有概率挤在1-1/1-2
         if high_tail_risk:
             for h in range(MAX_GOALS + 1):
                 for a in range(MAX_GOALS + 1):
@@ -508,10 +526,14 @@ def main():
         model_aw = float(np.triu(g, 1).sum())
 
         if code == "I1" or code == "F1":
-            model_dr += 0.03; model_hw -= 0.015; model_aw -= 0.015
-            g = g * (1 + 0.03 / float(np.trace(g))) 
+            model_dr += 0.03
+            model_hw -= 0.015
+            model_aw -= 0.015
+            g = g * (1 + 0.03 / float(np.trace(g)))
             g /= g.sum()
-            model_hw = float(np.tril(g, -1).sum()); model_dr = float(np.trace(g)); model_aw = float(np.triu(g, 1).sum())
+            model_hw = float(np.tril(g, -1).sum())
+            model_dr = float(np.trace(g))
+            model_aw = float(np.triu(g, 1).sum())
 
         val_tag_h, val_tag_a = "", ""
         weight_tag = ""
@@ -531,17 +553,17 @@ def main():
                 kelly_h = min(kelly_h, 0.03)
                 kelly_a = min(kelly_a, 0.03)
 
-            if ev_h > 0.20: 
+            if ev_h > 0.20:
                 val_tag_h = f"⚠️ 主胜异常高EV(诱盘陷阱,放弃)"
-            elif ev_h > 0.05: 
+            elif ev_h > 0.05:
                 if inj_adjusted:
                     val_tag_h = f"主胜EV +{ev_h:.1%} (伤病修正影响,谨慎)"
                 else:
                     val_tag_h = f"主胜EV +{ev_h:.1%} (凯利 {kelly_h:.1%})"
-                
-            if ev_a > 0.20: 
+
+            if ev_a > 0.20:
                 val_tag_a = f"⚠️ 客胜异常高EV(诱盘陷阱,放弃)"
-            elif ev_a > 0.05: 
+            elif ev_a > 0.05:
                 if inj_adjusted:
                     val_tag_a = f"客胜EV +{ev_a:.1%} (伤病修正影响,谨慎)"
                 else:
@@ -554,7 +576,7 @@ def main():
                 A_aw = 0.85 * mkt_aw + 0.15 * model_aw
             elif code == "I1":
                 weight_tag = " *(意甲平局权重微调)*"
-                wI = max(0.6, 0.65) if inj_adjusted else 0.6
+                wI = 0.65 if inj_adjusted else 0.6
                 A_hw = wI * mkt_hw + (1 - wI) * model_hw
                 A_dr = wI * mkt_dr + (1 - wI) * model_dr
                 A_aw = wI * mkt_aw + (1 - wI) * model_aw
@@ -569,7 +591,7 @@ def main():
             g_A[np.diag_indices(9)] *= A_dr/model_dr if model_dr > 0 else 1
             g_A[np.triu_indices(9, 1)] *= A_aw/model_aw if model_aw > 0 else 1
             g_A /= g_A.sum()
-            
+
             B_hw = WEIGHT_B * mkt_hw + (1 - WEIGHT_B) * model_hw
             B_dr = WEIGHT_B * mkt_dr + (1 - WEIGHT_B) * model_dr
             B_aw = WEIGHT_B * mkt_aw + (1 - WEIGHT_B) * model_aw
@@ -584,13 +606,16 @@ def main():
             g_A, g_B = g, g
 
         probs = [A_hw, A_dr, A_aw]
-        max_p = max(probs); margin = max_p - sorted(probs)[-2]
-        over_25 = sum(g_A[h,a] for h in range(9) for a in range(9) if h+a >= 3)
+        max_p = max(probs)
+        margin = max_p - sorted(probs)[-2]
+        over_25 = sum(g_A[h, a] for h in range(9) for a in range(9) if h + a >= 3)
         ou_max = max(over_25, 1 - over_25)
-        
+
         confidence_tag = "⚖️ 正常"
-        if (max_p >= 0.55 and margin >= 0.15) or (ou_max >= 0.65): confidence_tag = "🔥 高信心"
-        elif max_p < 0.45 and margin < 0.10: confidence_tag = "⚠️ 易爆冷"
+        if (max_p >= 0.55 and margin >= 0.15) or (ou_max >= 0.65):
+            confidence_tag = "🔥 高信心"
+        elif max_p < 0.45 and margin < 0.10:
+            confidence_tag = "⚠️ 易爆冷"
 
         scores_A = sorted([(f"{h}-{a}", float(g_A[h, a])) for h in range(g.shape[0]) for a in range(g.shape[1])], key=lambda x: x[1], reverse=True)
         scores_B = sorted([(f"{h}-{a}", float(g_B[h, a])) for h in range(g.shape[0]) for a in range(g.shape[1])], key=lambda x: x[1], reverse=True)
@@ -602,11 +627,11 @@ def main():
             "home_win_B": round(B_hw, 4), "draw_B": round(B_dr, 4), "away_win_B": round(B_aw, 4),
             "top_scores_B": "; ".join(f"{s}:{p:.3f}" for s, p in scores_B[:5]),
         })
-        
-        ah_win = sum(g_A[h,a] for h in range(9) for a in range(9) if h-a >= 2)
-        ah_push = sum(g_A[h,a] for h in range(9) for a in range(9) if h-a == 1)
+
+        ah_win = sum(g_A[h, a] for h in range(9) for a in range(9) if h - a >= 2)
+        ah_push = sum(g_A[h, a] for h in range(9) for a in range(9) if h - a == 1)
         ah_lose = 1 - ah_win - ah_push
-        btts_yes = sum(g_A[h,a] for h in range(9) for a in range(9) if h>0 and a>0)
+        btts_yes = sum(g_A[h, a] for h in range(9) for a in range(9) if h > 0 and a > 0)
 
         top3_A = " ".join([f"`{s[0]}`" for s in scores_A[:3]])
         top_score_raw = scores_A[0][0]
@@ -617,5 +642,6 @@ def main():
             if inj_tag: md += inj_tag
             if val_tag_h or val_tag_a:
                 md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
-            
-            if "line" in api_data.get("totals", {}) and "h" in api_data.get(
+
+            if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
+                mkt_total_
