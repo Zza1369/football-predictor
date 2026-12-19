@@ -643,5 +643,65 @@ def main():
             if val_tag_h or val_tag_a:
                 md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
 
-            if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
-                mkt_total_
+        if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
+                mkt_total_line_val = api_data["totals"]["line"]
+                mkt_spread_home = api_data["spreads"]["h"]
+                lh_mkt = (mkt_total_line_val - mkt_spread_home) / 2.0
+                la_mkt = (mkt_total_line_val + mkt_spread_home) / 2.0
+                md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f}) | 盘口 ({lh_mkt:.2f} : {la_mkt:.2f})\n\n"
+                md += f"🥅 预期总进球：历史 {lh+la:.2f} | 盘口 {lh_mkt+la_mkt:.2f}\n\n"
+            else:
+                md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f})\n\n"
+                md += f"🥅 预期总进球：历史 {lh+la:.2f}\n\n"
+
+            md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
+        else:
+            md += f"⚠️ 易爆冷 **[⚠️ 纯数据测算]** 【{name}】{h_cn} vs {a_cn}\n\n"
+            if inj_tag: md += inj_tag
+            md += f"🎯 预期进球：纯数据 ({lh:.2f} : {la:.2f})\n\n"
+            md += f"🥅 预期总进球：纯数据 {lh+la:.2f}\n\n"
+            md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
+
+        md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n\n"
+
+        if over_25 > 0.5:
+            md += f"🥅 大小/双方进：**大 {over_25:.1%} (主推大)** | 双方进 {btts_yes:.1%}\n\n"
+        else:
+            md += f"🥅 大小/双方进：**小 {1-over_25:.1%} (主推小)** | 双方进 {btts_yes:.1%}\n\n"
+
+        md += f"⚽ 历史比分：{top3_A}\n\n"
+
+        if has_odds and "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
+            mkt_total_line_val = api_data["totals"]["line"]
+            mkt_spread_home = api_data["spreads"]["h"]
+            lh_mkt = (mkt_total_line_val - mkt_spread_home) / 2.0
+            la_mkt = (mkt_total_line_val + mkt_spread_home) / 2.0
+            g_mkt = build_grid(lh_mkt, la_mkt, model.rho)
+            scores_mkt = sorted([(f"{h}-{a}", float(g_mkt[h, a])) for h in range(g_mkt.shape[0]) for a in range(g_mkt.shape[1])], key=lambda x: x[1], reverse=True)
+            top3_mkt = " ".join([f"`{s[0]}`" for s in scores_mkt[:3]])
+            md += f"🅰️ 盘口比分：{top3_mkt}\n\n"
+            if top3_A == top3_mkt:
+                md += f"💡 **结论：模型与庄家高度共振。**\n\n"
+            else:
+                md += f"💡 **结论：模型与庄家存在分歧。**\n\n"
+
+        if high_tail_risk:
+            md += f"⚠️ **高开放/防守残缺，尾部大比分风险高**\n\n"
+            md += f"🎯 **建议**：优先总进球 3/4/5 球、大球、双方进球；精确比分仅小注娱乐。\n\n"
+        elif over_25 > 0.60:
+            md += f"🎯 **建议**：大球/双方进球优先，总进球可覆盖 3/4 球。\n\n"
+
+        if has_odds and mkt_total_line is not None and mkt_total_line >= 3.5 and top_score_raw in ["1-1", "1-2", "2-1", "1-0", "0-1"]:
+            md += f"⚠️ **模型Top比分偏保守 vs 盘口高开，防防线崩盘。**\n\n"
+
+    if results:
+        pd.DataFrame(results).to_csv(f"predictions_{datetime.now().strftime('%Y-%m-%d')}.csv", index=False, encoding="utf-8-sig")
+
+    md += "-------------------\n\n"
+    md += get_performance_report(actual_results)
+    with open("performance.md", "w", encoding="utf-8") as f:
+        f.write(md)
+    push_to_wechat(md)
+
+if __name__ == "__main__":
+    main()
