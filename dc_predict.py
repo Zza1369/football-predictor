@@ -15,7 +15,7 @@ warnings.filterwarnings("ignore")
 
 LOCAL_CSV = "fd_with_xg_2526.csv"
 FIXTURES_CSV = "fixtures.csv"
-INJURIES_CSV = "injuries.csv" # 伤病配置文件
+INJURIES_CSV = "injuries.csv"
 SEASON_2627 = "2627"
 BASE_URL = "https://www.football-data.co.uk/mmz4281/{season}/{league}.csv"
 
@@ -24,12 +24,11 @@ ODDS_API_KEY = os.environ.get("ODDS_API_KEY")
 API_LEAGUES = {
     "soccer_epl": "E0", "soccer_spain_la_liga": "SP1", "soccer_germany_bundesliga": "D1",
     "soccer_italy_serie_a": "I1", "soccer_france_ligue_one": "F1", "soccer_uefa_champs_league": "CL",
-    "soccer_uefa_europa_league": "EL",
-    "soccer_uefa_europa_conference_league": "ECL"  # 👈 新增这行
+    "soccer_uefa_europa_league": "EL", "soccer_uefa_europa_conference_league": "ECL"
 }
 
 LEAGUE_NAMES = {
-    "E0": "英超", "SP1": "西甲", "D1": "德甲", "I1": "意甲", "F1": "法甲", "E1": "英冠", "CL": "欧冠", "EL": "欧罗巴","ECL":"欧协联"
+    "E0": "英超", "SP1": "西甲", "D1": "德甲", "I1": "意甲", "F1": "法甲", "E1": "英冠", "CL": "欧冠", "EL": "欧罗巴", "ECL": "欧协联"
 }
 
 MAX_GOALS = 8
@@ -77,20 +76,32 @@ def fuzzy_match(name, team_list):
         if name in t or t in name: return t
     return name
 
-# 读取阵容残缺度配置
 def load_injuries():
     injuries = {}
     try:
         df = pd.read_csv(INJURIES_CSV, encoding="utf-8-sig")
+        has_new = "attack_mult" in df.columns and "defense_mult" in df.columns
         for _, row in df.iterrows():
-            team = str(row['team']).strip()
-            level = int(row['impact_level'])
-            if level == 1: injuries[team] = 0.95
-            elif level == 2: injuries[team] = 0.85
-            elif level == 3: injuries[team] = 0.75
+            team = str(row["team"]).strip()
+            if not team: continue
+            if has_new:
+                atk = float(row["attack_mult"]) if pd.notna(row.get("attack_mult")) else 1.0
+                dfn = float(row["defense_mult"]) if pd.notna(row.get("defense_mult")) else 1.0
+            else:
+                lv = int(row["impact_level"]) if pd.notna(row.get("impact_level")) else 1
+                if lv == 1: atk, dfn = 0.95, 1.05
+                elif lv == 2: atk, dfn = 0.85, 1.15
+                elif lv >= 3: atk, dfn = 0.75, 1.25
+                else: atk, dfn = 1.0, 1.0
+            injuries[team] = {"attack": atk, "defense": dfn}
     except FileNotFoundError:
         pass
+    except Exception as e:
+        print(f"伤停文件解析失败: {e}")
     return injuries
+
+def get_inj(injuries, team_cn, team_en):
+    return injuries.get(team_cn, injuries.get(team_en, {"attack": 1.0, "defense": 1.0}))
 
 def _std(df):
     df = df.copy()
@@ -126,7 +137,6 @@ def fetch_league_odds_cache(league_code):
     if not ODDS_API_KEY: return {}
     sport_key = next((k for k, v in API_LEAGUES.items() if v == league_code), None)
     if not sport_key: return {}
-    
     params = {"apiKey": ODDS_API_KEY, "regions": "eu", "markets": "h2h,spreads,totals", "oddsFormat": "decimal"}
     cache = {}
     try:
@@ -166,6 +176,17 @@ def rho_correction(hg, ag, lh, la, rho):
     if hg == 1 and ag == 0: return 1 + la * rho
     if hg == 1 and ag == 1: return 1 - rho
     return 1.0
+
+def build_grid(lh, la, rho, max_goals=MAX_GOALS):
+    g = np.zeros((max_goals + 1, max_goals + 1))
+    for h in range(max_goals + 1):
+        for a in range(max_goals + 1):
+            p = poisson.pmf(h, lh) * poisson.pmf(a, la)
+            p *= rho_correction(h, a, lh, la, rho)
+            g[h, a] = p
+    g = np.clip(g, 0, None)
+    g /= g.sum()
+    return g
 
 class DixonColes:
     def __init__(self, xi=0.0050, use_xg=True):
@@ -235,14 +256,7 @@ class DixonColes:
         elif rest_a <= 2: la *= 0.82
         if away_streak_h: lh *= 0.95 
         if away_streak_a: la *= 0.95 
-        g = np.zeros((max_goals + 1, max_goals + 1))
-        for h in range(max_goals + 1):
-            for a in range(max_goals + 1):
-                p = poisson.pmf(h, lh) * poisson.pmf(a, la)
-                p *= rho_correction(h, a, lh, la, self.rho)
-                g[h, a] = p
-        g = np.clip(g, 0, None)
-        g /= g.sum()
+        g = build_grid(lh, la, self.rho, max_goals)
         return g, lh, la
 
 def get_performance_report(actual_results):
@@ -251,7 +265,6 @@ def get_performance_report(actual_results):
     league_match_stats = {}
     league_history = {} 
     details = []
-    
     for f in pred_files:
         date_str = f.replace("predictions_", "").replace(".csv", "")
         if date_str < "2026-11-06": continue 
@@ -288,21 +301,17 @@ def get_performance_report(actual_results):
                         if lg_name not in league_stats:
                             league_stats[lg_name] = {"total": 0, "A_wl": 0, "A_score": 0}
                             league_history[lg_name] = {"wl": [], "sc": []}
-                            
                         league_stats[lg_name]["total"] += 1
                         if A_wl_ok: league_stats[lg_name]["A_wl"] += 1
                         if A_score_ok: league_stats[lg_name]["A_score"] += 1
-                        
                         league_history[lg_name]["wl"].append(1 if A_wl_ok else 0)
                         league_history[lg_name]["sc"].append(1 if A_score_ok else 0)
 
                         act_draw = (actual_h == actual_a)
                         act_over25 = (actual_h + actual_a) >= 3
                         act_btts = (actual_h > 0 and actual_a > 0)
-                        
                         if lg_name not in league_match_stats:
                             league_match_stats[lg_name] = {"total": 0, "draws": 0, "over25": 0, "btts": 0}
-                        
                         league_match_stats[lg_name]["total"] += 1
                         if act_draw: league_match_stats[lg_name]["draws"] += 1
                         if act_over25: league_match_stats[lg_name]["over25"] += 1
@@ -320,30 +329,24 @@ def get_performance_report(actual_results):
         total_wl = sum(s["A_wl"] for s in league_stats.values())
         total_sc = sum(s["A_score"] for s in league_stats.values())
         md += f"总计结算 {total} 场 | 🎯 胜负: {total_wl/total:.1%} | ⚽ 比分: {total_sc/total:.1%}\n\n"
-        
         md += "🏆 **各联赛战绩与趋势**\n\n"
         for lg, st in league_stats.items():
             if st["total"] > 0:
                 wl_hist = league_history[lg]["wl"]
                 sc_hist = league_history[lg]["sc"]
                 wl_trend, sc_trend = "样本不足", "样本不足"
-                
                 if len(wl_hist) >= 10:
                     recent_wl = sum(wl_hist[-10:]) / 10
                     recent_sc = sum(sc_hist[-10:]) / 10
                     total_wl_rate = st["A_wl"] / st["total"]
                     total_sc_rate = st["A_score"] / st["total"]
-                    
                     if recent_wl < total_wl_rate - 0.15: wl_trend = "↓ 连降"
                     elif recent_wl > total_wl_rate + 0.15: wl_trend = "↑ 回升"
                     else: wl_trend = "→ 持平"
-                        
                     if recent_sc < total_sc_rate - 0.10: sc_trend = "↓ 连降"
                     elif recent_sc > total_sc_rate + 0.10: sc_trend = "↑ 回升"
                     else: sc_trend = "→ 持平"
-                    
                 md += f"▪️ {lg}: {st['total']}场 | 🎯 {st['A_wl']/st['total']:.1%} ({wl_trend}) | ⚽ {st['A_score']/st['total']:.1%} ({sc_trend})\n\n"
-        
         md += "🧬 **各联赛比赛基因 (真实赛果统计)**\n\n"
         for lg, st in league_match_stats.items():
             if st["total"] > 0:
@@ -351,7 +354,6 @@ def get_performance_report(actual_results):
                 over_rate = st["over25"] / st["total"]
                 btts_rate = st["btts"] / st["total"]
                 md += f"▪️ {lg}: 平局 {draw_rate:.1%} | 大球 {over_rate:.1%} | 双方进 {btts_rate:.1%}\n\n"
-        
         md += "近期明细 (最近5场):\n\n"
         for d in details[-5:]:
             if d['pred_a'] == d['pred_b']:
@@ -376,7 +378,7 @@ def main():
 
     results, cache, fitted = [], {}, {}
     actual_results = {}
-    injuries = load_injuries() # 加载伤病配置
+    injuries = load_injuries()
     
     for code in LEAGUE_NAMES.keys():
         try:
@@ -458,31 +460,48 @@ def main():
         rest_h, rest_a = get_rest(h_en), get_rest(a_en)
 
         g, lh, la = model.predict(h_en, a_en, rest_h, rest_a)
-        
-        # ================= 阵容残缺度修正 =================
-        inj_tag = ""
-        h_mod = injuries.get(h_cn, injuries.get(h_en, 1.0))
-        a_mod = injuries.get(a_cn, injuries.get(a_en, 1.0))
-        
-        if h_mod < 1.0 or a_mod < 1.0:
-            inj_tag = f"🚑 **阵容修正**: "
-            if h_mod < 1.0: inj_tag += f"{h_cn}(减伤) "
-            if a_mod < 1.0: inj_tag += f"{a_cn}(减伤) "
-            inj_tag += "\n\n"
-            
-            lh *= h_mod
-            la *= a_mod
-            
-            # 重新生成修正后的比分矩阵
-            g = np.zeros((MAX_GOALS + 1, MAX_GOALS + 1))
+
+        has_odds = api_data is not None and "h" in api_data.get("h2h", {})
+        mkt_total_line = api_data.get("totals", {}).get("line", None) if has_odds else None
+
+        # ================= 攻防分离伤病修正 =================
+        h_inj = get_inj(injuries, h_cn, h_en)
+        a_inj = get_inj(injuries, a_cn, a_en)
+        inj_adjusted = False
+        inj_parts = []
+
+        if h_inj["attack"] != 1.0 or h_inj["defense"] != 1.0:
+            inj_adjusted = True
+            inj_parts.append(f"{h_cn}(攻{h_inj['attack']:.2f}/防{h_inj['defense']:.2f})")
+        if a_inj["attack"] != 1.0 or a_inj["defense"] != 1.0:
+            inj_adjusted = True
+            inj_parts.append(f"{a_cn}(攻{a_inj['attack']:.2f}/防{a_inj['defense']:.2f})")
+
+        if inj_adjusted:
+            lh = lh * h_inj["attack"] * a_inj["defense"]
+            la = la * a_inj["attack"] * h_inj["defense"]
+            g = build_grid(lh, la, model.rho)
+        # ====================================================
+
+        # 高开放/防守残缺判断
+        high_tail_risk = False
+        if inj_adjusted and (h_inj["defense"] >= 1.15 or a_inj["defense"] >= 1.15):
+            high_tail_risk = True
+        if lh + la >= 3.10:
+            high_tail_risk = True
+        if has_odds and mkt_total_line is not None and mkt_total_line >= 3.0:
+            high_tail_risk = True
+
+        # 尾部概率放大：不再让所有概率挤在1-1/1-2
+        if high_tail_risk:
             for h in range(MAX_GOALS + 1):
                 for a in range(MAX_GOALS + 1):
-                    p = poisson.pmf(h, lh) * poisson.pmf(a, la)
-                    p *= rho_correction(h, a, lh, la, model.rho)
-                    g[h, a] = p
+                    tot_goals = h + a
+                    if tot_goals >= 5:
+                        boost = 1.0 + 0.25 * min(tot_goals - 4, 4)
+                        g[h, a] *= boost
             g = np.clip(g, 0, None)
             g /= g.sum()
-        # =================================================
 
         model_hw = float(np.tril(g, -1).sum())
         model_dr = float(np.trace(g))
@@ -494,7 +513,6 @@ def main():
             g /= g.sum()
             model_hw = float(np.tril(g, -1).sum()); model_dr = float(np.trace(g)); model_aw = float(np.triu(g, 1).sum())
 
-        has_odds = api_data is not None and "h" in api_data.get("h2h", {})
         val_tag_h, val_tag_a = "", ""
         weight_tag = ""
 
@@ -509,15 +527,25 @@ def main():
             kelly_h = max(0, ((model_hw * oh - 1) / (oh - 1)) * 0.5) if oh > 1 and model_hw > 0 else 0
             kelly_a = max(0, ((model_aw * oa - 1) / (oa - 1)) * 0.5) if oa > 1 and model_aw > 0 else 0
 
+            if inj_adjusted:
+                kelly_h = min(kelly_h, 0.03)
+                kelly_a = min(kelly_a, 0.03)
+
             if ev_h > 0.20: 
                 val_tag_h = f"⚠️ 主胜异常高EV(诱盘陷阱,放弃)"
             elif ev_h > 0.05: 
-                val_tag_h = f"主胜EV +{ev_h:.1%} (凯利 {kelly_h:.1%})"
+                if inj_adjusted:
+                    val_tag_h = f"主胜EV +{ev_h:.1%} (伤病修正影响,谨慎)"
+                else:
+                    val_tag_h = f"主胜EV +{ev_h:.1%} (凯利 {kelly_h:.1%})"
                 
             if ev_a > 0.20: 
                 val_tag_a = f"⚠️ 客胜异常高EV(诱盘陷阱,放弃)"
             elif ev_a > 0.05: 
-                val_tag_a = f"客胜EV +{ev_a:.1%} (凯利 {kelly_a:.1%})"
+                if inj_adjusted:
+                    val_tag_a = f"客胜EV +{ev_a:.1%} (伤病修正影响,谨慎)"
+                else:
+                    val_tag_a = f"客胜EV +{ev_a:.1%} (凯利 {kelly_a:.1%})"
 
             if code == "F1":
                 weight_tag = " *(法甲赔率接管)*"
@@ -526,13 +554,15 @@ def main():
                 A_aw = 0.85 * mkt_aw + 0.15 * model_aw
             elif code == "I1":
                 weight_tag = " *(意甲平局权重微调)*"
-                A_hw = 0.6 * mkt_hw + 0.4 * model_hw
-                A_dr = 0.6 * mkt_dr + 0.4 * model_dr
-                A_aw = 0.6 * mkt_aw + 0.4 * model_aw
+                wI = max(0.6, 0.65) if inj_adjusted else 0.6
+                A_hw = wI * mkt_hw + (1 - wI) * model_hw
+                A_dr = wI * mkt_dr + (1 - wI) * model_dr
+                A_aw = wI * mkt_aw + (1 - wI) * model_aw
             else:
-                A_hw = WEIGHT_A * mkt_hw + (1 - WEIGHT_A) * model_hw
-                A_dr = WEIGHT_A * mkt_dr + (1 - WEIGHT_A) * model_dr
-                A_aw = WEIGHT_A * mkt_aw + (1 - WEIGHT_A) * model_aw
+                wA = max(WEIGHT_A, 0.65) if inj_adjusted else WEIGHT_A
+                A_hw = wA * mkt_hw + (1 - wA) * model_hw
+                A_dr = wA * mkt_dr + (1 - wA) * model_dr
+                A_aw = wA * mkt_aw + (1 - wA) * model_aw
 
             g_A = g.copy()
             g_A[np.tril_indices(9, -1)] *= A_hw/model_hw if model_hw > 0 else 1
@@ -579,73 +609,13 @@ def main():
         btts_yes = sum(g_A[h,a] for h in range(9) for a in range(9) if h>0 and a>0)
 
         top3_A = " ".join([f"`{s[0]}`" for s in scores_A[:3]])
-        
+        top_score_raw = scores_A[0][0]
+        inj_tag = "🚑 **阵容修正**: " + " | ".join(inj_parts) + "\n\n" if inj_parts else ""
+
         if has_odds:
             md += f"{confidence_tag} 【{name}】{h_cn} vs {a_cn}{weight_tag}\n\n"
             if inj_tag: md += inj_tag
             if val_tag_h or val_tag_a:
                 md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
             
-            if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
-                mkt_total_line = api_data["totals"]["line"]
-                mkt_spread_home = api_data["spreads"]["h"]
-                lh_mkt = (mkt_total_line - mkt_spread_home) / 2.0
-                la_mkt = (mkt_total_line + mkt_spread_home) / 2.0
-                md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f}) | 盘口 ({lh_mkt:.2f} : {la_mkt:.2f})\n\n"
-                md += f"🥅 预期总进球：历史 {lh+la:.2f} | 盘口 {lh_mkt+la_mkt:.2f}\n\n"
-            else:
-                md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f})\n\n"
-                md += f"🥅 预期总进球：历史 {lh+la:.2f}\n\n"
-                
-            md += f"📊 概率：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
-        else:
-            md += f"⚠️ 易爆冷 **[⚠️ 纯数据测算]** 【{name}】{h_cn} vs {a_cn}\n\n"
-            if inj_tag: md += inj_tag
-            md += f"🎯 预期进球：纯数据 ({lh:.2f} : {la:.2f})\n\n"
-            md += f"🥅 预期总进球：纯数据 {lh+la:.2f}\n\n"
-            md += f"📊 纯数据：主 {A_hw:.1%} | 平 {A_dr:.1%} | 客 {A_aw:.1%}\n\n"
-            
-        md += f"⚖️ 让球(-1)：赢 {ah_win:.1%} | 走 {ah_push:.1%} | 输 {ah_lose:.1%}\n\n"
-        
-        if over_25 > 0.5:
-            md += f"🥅 大小/双方进：**大 {over_25:.1%} (主推大)** | 双方进 {btts_yes:.1%}\n\n"
-        else:
-            md += f"🥅 大小/双方进：**小 {1-over_25:.1%} (主推小)** | 双方进 {btts_yes:.1%}\n\n"
-            
-        md += f"⚽ 历史比分：{top3_A}\n\n"
-
-        if has_odds and "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
-            mkt_total_line = api_data["totals"]["line"]
-            mkt_spread_home = api_data["spreads"]["h"]
-            
-            lh_mkt = (mkt_total_line - mkt_spread_home) / 2.0
-            la_mkt = (mkt_total_line + mkt_spread_home) / 2.0
-            
-            g_mkt = np.zeros((MAX_GOALS + 1, MAX_GOALS + 1))
-            for h in range(MAX_GOALS + 1):
-                for a in range(MAX_GOALS + 1):
-                    p = poisson.pmf(h, lh_mkt) * poisson.pmf(a, la_mkt)
-                    p *= rho_correction(h, a, lh_mkt, la_mkt, model.rho)
-                    g_mkt[h, a] = p
-            g_mkt = np.clip(g_mkt, 0, None)
-            g_mkt /= g_mkt.sum()
-            
-            scores_mkt = sorted([(f"{h}-{a}", float(g_mkt[h, a])) for h in range(g_mkt.shape[0]) for a in range(g_mkt.shape[1])], key=lambda x: x[1], reverse=True)
-            top3_mkt = " ".join([f"`{s[0]}`" for s in scores_mkt[:3]])
-            md += f"🅰️ 盘口比分：{top3_mkt}\n\n"
-            
-            if top3_A == top3_mkt:
-                md += f"💡 **结论：模型与庄家高度共振。**\n\n"
-            else:
-                md += f"💡 **结论：模型与庄家存在分歧。**\n\n"
-
-    if results:
-        pd.DataFrame(results).to_csv(f"predictions_{datetime.now().strftime('%Y-%m-%d')}.csv", index=False, encoding="utf-8-sig")
-
-    md += "-------------------\n\n"
-    md += get_performance_report(actual_results)
-    with open("performance.md", "w", encoding="utf-8") as f: f.write(md)
-    push_to_wechat(md)
-
-if __name__ == "__main__":
-    main()
+            if "line" in api_data.get("totals", {}) and "h" in api_data.get(
