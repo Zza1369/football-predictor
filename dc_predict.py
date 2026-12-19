@@ -643,14 +643,14 @@ def main():
             if val_tag_h or val_tag_a:
                 md += f"🔥🔥 **{val_tag_h} {val_tag_a}** 🔥🔥\n\n"
 
-        if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
+            if "line" in api_data.get("totals", {}) and "h" in api_data.get("spreads", {}):
                 mkt_total_line_val = api_data["totals"]["line"]
                 mkt_spread_home = api_data["spreads"]["h"]
                 lh_mkt = (mkt_total_line_val - mkt_spread_home) / 2.0
                 la_mkt = (mkt_total_line_val + mkt_spread_home) / 2.0
                 md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f}) | 盘口 ({lh_mkt:.2f} : {la_mkt:.2f})\n\n"
                 md += f"🥅 预期总进球：历史 {lh+la:.2f} | 盘口 {lh_mkt+la_mkt:.2f}\n\n"
-        else:
+            else:
                 md += f"🎯 预期进球：历史 ({lh:.2f} : {la:.2f})\n\n"
                 md += f"🥅 预期总进球：历史 {lh+la:.2f}\n\n"
 
