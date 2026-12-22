@@ -1,0 +1,2 @@
+﻿league,home,away,home_win_A,draw_A,away_win_A,top_scores_A,home_win_B,draw_B,away_win_B,top_scores_B,total_goals_pick,total_goals_dist,ou_pick,top3_cover,top5_cover,lh_final,la_final,source
+意甲,国米,拉齐奥,0.6793,0.1606,0.16,2-1:0.086; 2-0:0.076; 3-1:0.070; 1-0:0.066; 1-1:0.066,0.6793,0.1606,0.16,2-1:0.086; 2-0:0.076; 3-1:0.070; 1-0:0.066; 1-1:0.066,3;4;2,0:0.021; 1:0.099; 2:0.157; 3:0.194; 4:0.174; 5:0.148; 6:0.102; 7+:0.106,大,0.2321,0.3636,2.459,1.135,模型
