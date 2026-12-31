@@ -1,0 +1,2 @@
+﻿league,home,away,home_win_A,draw_A,away_win_A,top_scores_A,home_win_B,draw_B,away_win_B,top_scores_B,total_goals_pick,total_goals_dist,ou_pick,top3_cover,top5_cover,lh_final,la_final,source
+英超,利兹联,埃弗顿,0.5348,0.2756,0.1897,1-0:0.136; 1-1:0.127; 2-0:0.118; 0-0:0.113; 2-1:0.088,0.532,0.272,0.196,1-0:0.135; 1-1:0.125; 2-0:0.118; 0-0:0.111; 2-1:0.088,2;3;1,0:0.113; 1:0.204; 2:0.278; 3:0.208; 4:0.115; 5:0.054; 6:0.020; 7+:0.009,小,0.3813,0.582,1.543,0.744,模型
