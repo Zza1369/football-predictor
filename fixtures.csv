@@ -1,7 +1,12 @@
 league,home,away
-E0,Leeds,Everton
 I1,Cagliari,Genoa
 SP1,Vallecano,Ath Madrid
+E0,Arsenal,Ipswich
+E0,Brentford,Crystal Palace
+E0,Sunderland,Hull
+E0,Liverpool,Coventry
+E0,Nott'm Forest,Fulham
+E0,Bournemouth,Aston Villa
 I1,Fiorentina,Lazio
 I1,Torino,Venezia
 SP1,Levante,Valencia
@@ -19,4 +24,12 @@ SP1,Villarreal,Sevilla
 I1,Udinese,Atalanta
 I1,Como,Lecce
 F1,Lens,Paris SG
+E0,Man City,Tottenham
+F1,Lille,Strasbourg
+I1,Parma,Napoli
+SP1,Racing Santander,Ath Bilbao
+SP1,Malaga,Elche
+I1,Bologna,Juventus
 F1,Paris FC,Le Havre
+SP1,Celta,Alaves
+SP1,Betis,Alaves
